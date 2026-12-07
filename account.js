@@ -1,0 +1,88 @@
+import { supabaseUrl, supabasePublishableKey } from './config.js';
+
+export const connected = Boolean(supabaseUrl && supabasePublishableKey);
+export const schools = ['BIBA','BSB','BWYA','DULWICH','ISB','KISB','WAB','YCIS','LOCAL'];
+export const cleanName = name => name.normalize('NFKC').trim().replace(/\s+/g, ' ');
+const storageKey = 'codeme-auth';
+let token = connected ? JSON.parse(sessionStorage.getItem(storageKey) ?? 'null') : null;
+
+async function identity(name) {
+  const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(cleanName(name).toLowerCase()));
+  const id = Array.from(new Uint8Array(bytes).slice(0, 28), byte => byte.toString(16).padStart(2, '0')).join('');
+  return id + '@login.codeme.invalid';
+}
+
+function session(value) {
+  token = value;
+  if (token) sessionStorage.setItem(storageKey, JSON.stringify(token));
+  else sessionStorage.removeItem(storageKey);
+}
+
+export async function request(path, { method = 'GET', body, authenticated = true, prefer } = {}) {
+  if (!connected) throw new Error('Supabase 연결이 필요해요.');
+  if (authenticated && token?.expires_at < Date.now() / 1000 + 30) {
+    const refreshed = await request('/auth/v1/token?grant_type=refresh_token', {
+      method: 'POST', body: { refresh_token: token.refresh_token }, authenticated: false
+    });
+    session(refreshed);
+  }
+  const headers = { apikey: supabasePublishableKey, 'Content-Type': 'application/json' };
+  if (authenticated && token?.access_token) headers.Authorization = 'Bearer ' + token.access_token;
+  if (prefer) headers.Prefer = prefer;
+  const response = await fetch(supabaseUrl.replace(/\/$/, '') + path, {
+    method, headers, body: body === undefined ? undefined : JSON.stringify(body)
+  });
+  const text = await response.text();
+  const data = text ? JSON.parse(text) : null;
+  if (!response.ok) throw Object.assign(new Error(data?.message ?? data?.msg ?? '요청을 처리하지 못했어요.'), { code: data?.error_code ?? data?.code });
+  return data;
+}
+
+export async function currentUser() {
+  if (!token) return null;
+  const profiles = await request('/rest/v1/rpc/account_state', { method: 'POST', body: {} });
+  return profiles[0] ?? null;
+}
+
+export async function login(name, password) {
+  const body = { email: await identity(name), password };
+  const result = await request('/auth/v1/token?grant_type=password', { method: 'POST', body, authenticated: false });
+  session(result);
+  return currentUser();
+}
+
+export async function suggestions(name) {
+  const choices = [];
+  for (let start = 1; choices.length < 2 && start < 101; start += 10) {
+    const names = Array.from({ length: 10 }, (_, index) => cleanName(name) + '_' + (start + index));
+    const emails = await Promise.all(names.map(identity));
+    const taken = new Set(await request('/rest/v1/rpc/taken_names', { method: 'POST', authenticated: false, body: { candidates: emails } }));
+    for (const [index, email] of emails.entries()) {
+      if (!taken.has(email) && choices.length < 2) choices.push(names[index]);
+    }
+  }
+  return choices;
+}
+
+export async function signup({ name, birthday, school, password }) {
+  const email = await identity(name);
+  const taken = await request('/rest/v1/rpc/taken_names', { method: 'POST', authenticated: false, body: { candidates: [email] } });
+  if (taken.length) return { suggestions: await suggestions(name) };
+  try {
+    await request('/auth/v1/signup', {
+      method: 'POST', authenticated: false,
+      body: { email, password, data: { name: cleanName(name), birthday, school } }
+    });
+  } catch (error) {
+    if (error.code === 'user_already_exists') return { suggestions: await suggestions(name) };
+    throw error;
+  }
+  return {};
+}
+
+export async function logout() {
+  if (token) {
+    try { await request('/auth/v1/logout', { method: 'POST' }); }
+    finally { session(null); }
+  }
+}

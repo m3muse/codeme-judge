@@ -1,0 +1,142 @@
+create table public.profiles (
+  id uuid primary key references auth.users(id) on delete cascade,
+  name text not null check (char_length(name) between 1 and 120),
+  school text not null check (school in ('BIBA','BSB','BWYA','DULWICH','ISB','KISB','WAB','YCIS','LOCAL')),
+  birthday date not null check (birthday <= current_date),
+  status text not null default 'pending' check (status in ('pending','approved','withdrawn')),
+  role text not null default 'student' check (role in ('student','teacher'))
+);
+
+create table public.submissions (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  problem_key text not null check (problem_key ~ '^[01]:[1-9][0-9]{0,2}$'),
+  code text not null check (char_length(code) <= 50000),
+  verdict text not null check (verdict in ('accepted','wrong','error','timeout')),
+  created_at timestamptz not null default now()
+);
+create index submissions_user_idx on public.submissions(user_id, created_at desc);
+create index submissions_problem_idx on public.submissions(problem_key);
+
+create table public.drafts (
+  user_id uuid references public.profiles(id) on delete cascade,
+  problem_key text check (problem_key ~ '^[01]:[1-9][0-9]{0,2}$'),
+  code text not null check (char_length(code) <= 50000),
+  primary key (user_id, problem_key)
+);
+
+create table public.reports (
+  submission_id uuid primary key references public.submissions(id) on delete cascade,
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  created_at timestamptz not null default now()
+);
+
+create function public.create_profile() returns trigger
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  insert into public.profiles(id, name, school, birthday)
+  values (new.id, btrim(new.raw_user_meta_data->>'name'), new.raw_user_meta_data->>'school',
+          (new.raw_user_meta_data->>'birthday')::date);
+  return new;
+end
+$$;
+create trigger codeme_create_profile after insert on auth.users
+for each row execute function public.create_profile();
+
+create function public.is_approved() returns boolean
+language sql stable security definer set search_path = ''
+as $$
+  select exists (select 1 from public.profiles where id = auth.uid() and status = 'approved')
+$$;
+
+create function public.is_teacher() returns boolean
+language sql stable security definer set search_path = ''
+as $$
+  select exists (select 1 from public.profiles where id = auth.uid() and status = 'approved' and role = 'teacher')
+$$;
+
+create function public.account_state()
+returns table(id uuid, name text, status text, role text)
+language sql stable security definer set search_path = ''
+as $$
+  select p.id, p.name, p.status, p.role from public.profiles p where p.id = auth.uid();
+$$;
+
+create function public.taken_names(candidates text[]) returns setof text
+language sql stable security definer set search_path = ''
+as $$
+  select users.email from auth.users
+  where cardinality(candidates) between 1 and 10 and users.email = any(candidates)
+    and users.email ~ '^[0-9a-f]{56}@login[.]codeme[.]invalid$';
+$$;
+
+create function public.problem_stats()
+returns table(problem_key text, submissions integer, accepted integer, solvers integer)
+language sql stable security definer set search_path = ''
+as $$
+  select s.problem_key, count(*)::integer, count(*) filter (where verdict = 'accepted')::integer,
+         count(distinct user_id) filter (where verdict = 'accepted')::integer
+  from public.submissions s where public.is_approved() group by s.problem_key;
+$$;
+
+create function public.set_student_status(target uuid, next_status text) returns void
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  if not public.is_teacher() or next_status not in ('approved','withdrawn') then
+    raise exception '학생 상태를 변경할 수 없어요.';
+  end if;
+  update public.profiles set status = next_status where id = target and role = 'student';
+end
+$$;
+
+create function public.accept_report(target uuid) returns void
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  if not public.is_teacher() or not exists (select 1 from public.reports where submission_id = target) then
+    raise exception '신고된 제출을 변경할 수 없어요.';
+  end if;
+  update public.submissions set verdict = 'accepted' where id = target;
+  delete from public.reports where submission_id = target;
+end
+$$;
+
+alter table public.profiles enable row level security;
+alter table public.submissions enable row level security;
+alter table public.drafts enable row level security;
+alter table public.reports enable row level security;
+
+revoke all on public.profiles, public.submissions, public.drafts, public.reports from anon, authenticated;
+grant select on public.profiles, public.submissions, public.drafts, public.reports to authenticated;
+grant insert on public.submissions, public.reports to authenticated;
+grant insert, update on public.drafts to authenticated;
+
+create policy profiles_read on public.profiles for select to authenticated
+using (public.is_teacher() or (public.is_approved() and id = auth.uid()));
+create policy submissions_read on public.submissions for select to authenticated
+using (public.is_teacher() or (public.is_approved() and user_id = auth.uid()));
+create policy submissions_insert on public.submissions for insert to authenticated
+with check (public.is_approved() and user_id = auth.uid());
+create policy drafts_read on public.drafts for select to authenticated
+using (public.is_teacher() or (public.is_approved() and user_id = auth.uid()));
+create policy drafts_insert on public.drafts for insert to authenticated
+with check (public.is_approved() and user_id = auth.uid());
+create policy drafts_update on public.drafts for update to authenticated
+using (public.is_approved() and user_id = auth.uid())
+with check (public.is_approved() and user_id = auth.uid());
+create policy reports_read on public.reports for select to authenticated
+using (public.is_teacher() or (public.is_approved() and user_id = auth.uid()));
+create policy reports_insert on public.reports for insert to authenticated
+with check (public.is_approved() and user_id = auth.uid() and exists (
+  select 1 from public.submissions s where s.id = submission_id and s.user_id = auth.uid()
+));
+
+revoke execute on function public.create_profile() from public, anon, authenticated;
+revoke execute on function public.taken_names(text[]) from public;
+grant execute on function public.taken_names(text[]) to anon, authenticated;
+revoke execute on function public.is_approved(), public.is_teacher(), public.account_state(),
+  public.problem_stats(), public.set_student_status(uuid,text), public.accept_report(uuid) from public, anon;
+grant execute on function public.is_approved(), public.is_teacher(), public.account_state(),
+  public.problem_stats(), public.set_student_status(uuid,text), public.accept_report(uuid) to authenticated;

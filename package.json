@@ -1,0 +1,9 @@
+{
+  "name": "codeme-online-judge",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "verify": "node verify.mjs",
+    "start": "python -m http.server 8080 --bind 127.0.0.1"
+  }
+}
