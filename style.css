@@ -152,6 +152,13 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 14px/1.55 var(--mono
 .case > details > summary, .case-head { display: flex; justify-content: space-between; gap: 10px; padding: 6px 10px; border-radius: 4px; }
 .case > details > summary { cursor: pointer; }
 .case-name { font-weight: 700; }
+.case-peek { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: pre; opacity: .85; }
+.case-state { flex: none; }
+.split.solve { grid-template-columns: minmax(0, 1fr) minmax(0, 1.17fr); }
+.sample { margin: 12px 0; padding: 10px 12px 6px; background: #e9effb; border: 1px solid #4c74d2; border-radius: 6px; }
+.sample h3 { margin: 0 0 2px; color: #2349b4; font-size: 15px; }
+.sample .compare > div { background: #fff; }
+.sample .compare strong { color: #2349b4; }
 .case-detail { padding: 6px 10px 10px; }
 .case-detail p { margin: 6px 0 0; }
 .judge-dialog .case > details > summary, .judge-dialog .case-head { background: #18291f; }
@@ -174,9 +181,15 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 14px/1.55 var(--mono
 @media (prefers-reduced-motion: reduce) { .judge-dialog .case[data-state="running"] .case-state { animation: none; } }
 .judge-dialog footer { justify-content: flex-end; padding: 12px 17px 16px; }
 .judge-dialog footer .key { gap: 6px; }
+.access-bar { max-width: 1250px; margin: 12px auto 0; padding: 0 clamp(15px, 4vw, 37px); display: grid; gap: 6px; }
+.access-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 14px;
+  padding: 8px 12px; border: 1px solid var(--line); border-radius: 6px; background: #f9fbf8; }
+.access-row.is-request { background: #fff4e6; border-color: #ed8008; }
+.access-row .actions { display: flex; gap: 6px; }
+.access-gate .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .preview-link { display: inline-block; margin-top: 16px; font-size: 13px; }
 @media (max-width: 680px) {
-  .split { grid-template-columns: minmax(0,1fr); }
+  .split, .split.solve { grid-template-columns: minmax(0,1fr); }
   .solve .paper { grid-row: 1; }
   textarea.code { min-height: 210px; }
   th,td { padding-inline: 7px; }

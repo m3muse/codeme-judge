@@ -1,9 +1,19 @@
-export function watchClassroom(key, onChange, { url, publishableKey, accessToken, onDisconnect }) {
+export function watchClassroom(key, onChange, options) {
+  return watchTable({ name: 'codeme-classroom:' + key, table: 'classroom_updates', filter: 'problem_key=eq.' + key }, onChange, options);
+}
+
+// 입장 허락 변경 알림. filter가 없으면 (선생님) 모든 학생의 요청을 받는다.
+export function watchAccess(userId, onChange, options) {
+  return watchTable({ name: 'codeme-access:' + (userId ?? 'all'), table: 'class_access',
+    filter: userId ? 'user_id=eq.' + userId : undefined }, onChange, options);
+}
+
+function watchTable({ name, table, filter }, onChange, { url, publishableKey, accessToken, onDisconnect }) {
   const endpoint = new URL('/realtime/v1/websocket', url);
   endpoint.protocol = endpoint.protocol === 'https:' ? 'wss:' : 'ws:';
   endpoint.search = new URLSearchParams({ apikey: publishableKey, vsn: '1.0.0' });
   const socket = new WebSocket(endpoint);
-  const topic = 'realtime:codeme-classroom:' + key;
+  const topic = 'realtime:' + name;
   const join = '1';
   let sequence = 1;
   let heartbeat;
@@ -30,7 +40,7 @@ export function watchClassroom(key, onChange, { url, publishableKey, accessToken
       if (!lastToken || socket.readyState !== WebSocket.OPEN) return close();
       send('phx_join', {
         access_token: lastToken,
-        config: { postgres_changes: [{ event: '*', schema: 'public', table: 'classroom_updates', filter: 'problem_key=eq.' + key }] }
+        config: { postgres_changes: [{ event: '*', schema: 'public', table, ...(filter ? { filter } : {}) }] }
       }, join);
     } catch {
       close();

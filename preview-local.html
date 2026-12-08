@@ -133,7 +133,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 14px/1.55 var(--mono
 .neighbors { margin-top: 16px; display: flex; gap: 12px; }
 .preview-link { display: inline-block; margin-top: 16px; font-size: 13px; }
 @media (max-width: 680px) {
-  .split { grid-template-columns: minmax(0,1fr); }
+  .split, .split.solve { grid-template-columns: minmax(0,1fr); }
   .solve .paper { grid-row: 1; }
   textarea.code { min-height: 210px; }
   th,td { padding-inline: 7px; }
@@ -142,6 +142,13 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 14px/1.55 var(--mono
 .case > details > summary, .case-head { display: flex; justify-content: space-between; gap: 10px; padding: 6px 10px; border-radius: 4px; background: #edf0eb; }
 .case > details > summary { cursor: pointer; }
 .case-name { font-weight: 700; }
+.case-peek { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: pre; opacity: .85; }
+.case-state { flex: none; }
+.split.solve { grid-template-columns: minmax(0, 1fr) minmax(0, 1.17fr); }
+.sample { margin: 12px 0; padding: 10px 12px 6px; background: #e9effb; border: 1px solid #4c74d2; border-radius: 6px; }
+.sample h3 { margin: 0 0 2px; color: #2349b4; font-size: 15px; }
+.sample .compare > div { background: #fff; }
+.sample .compare strong { color: #2349b4; }
 .case-detail { padding: 6px 10px 10px; }
 .case-detail p { margin: 6px 0 0; }
 .case[data-state="pending"], .case[data-state="skipped"] { color: var(--muted); }
@@ -2083,11 +2090,32 @@ const compare = (left, right, first, second) => '<div class="compare"><div><stro
 const caseLabels = { pending: '대기', running: '… 채점 중', accepted: '✓ 통과', wrong: '✗ 틀림', error: '✗ 실행 에러',
   timeout: '⏱ 시간 초과', skipped: '– 건너뜀' };
 
-function caseRow(name, state, body = '', open = false) {
-  const head = '<span class="case-name">' + name + '</span><span class="case-state">' + caseLabels[state] + '</span>';
+function caseRow(name, state, body = '', open = false, peek = '') {
+  const head = '<span class="case-name">' + name + '</span><span class="case-peek">' + escape(peek) + '</span>' +
+    '<span class="case-state">' + caseLabels[state] + '</span>';
   return '<li class="case" data-state="' + state + '">' + (body
     ? '<details' + (open ? ' open' : '') + '><summary>' + head + '</summary><div class="case-detail">' + body + '</div></details>'
     : '<div class="case-head">' + head + '</div>') + '</li>';
+}
+
+// 접힌 줄에 바로 보이는 '넣은 값 → 나의 답'. 길면 …로 줄이고 전체는 펼쳐서 본다.
+const shorten = (text, limit) => {
+  const line = String(text ?? '').trim().replace(/\s*\n\s*/g, ' / ');
+  return line.length > limit ? line.slice(0, limit - 1) + '…' : line;
+};
+
+function inputPeek(problem, index, course) {
+  const test = problem.cases[index] ?? problem.cases[0];
+  if (!course) return shorten(test.stdin || '(입력 없음)', 26);
+  const values = Object.entries(test.variables ?? {});
+  return shorten(values.length === 1 ? JSON.stringify(values[0][1]) :
+    values.map(([name, value]) => name + '=' + JSON.stringify(value)).join(', ') || '(입력 없음)', 26);
+}
+
+function casePeek(problem, result, course) {
+  if (result.status === 'skipped') return inputPeek(problem, result.index, course);
+  const answer = result.status === 'timeout' ? '(시간 초과)' : result.error ? '(에러)' : result.output || '(출력 없음)';
+  return inputPeek(problem, result.index, course) + '  → ' + shorten(answer, 16);
 }
 
 function caseDetail(result, course) {
@@ -2115,7 +2143,8 @@ function randomRow(problem, results, done, course) {
 function caseList(problem, result, course) {
   if (problem.random) return randomRow(problem, result.cases, true, course);
   const first = result.cases.find(item => item.status !== 'accepted');
-  return result.cases.map(item => caseRow((item.index + 1) + '번', item.status, caseDetail(item, course), item === first)).join('');
+  return result.cases.map(item => caseRow((item.index + 1) + '번', item.status, caseDetail(item, course), item === first,
+    casePeek(problem, item, course))).join('');
 }
 
 function solve(course, number) {
@@ -2128,21 +2157,24 @@ function solve(course, number) {
   const given = course ? '<div class="given"><strong>주어진 변수</strong><pre>' + escape(coding({ ...problem.constants, ...test.variables })) + '</pre></div>' : '';
   const exercise = course ? '<h3>규칙</h3><p>' + escape(problem.rule) + '</p>' : '<h3>입력</h3><p>' + escape(problem.input) + '</p>';
   const illustrated = problem.cases.slice(0, problem.examples ?? 1).map((example, index) =>
-    compare(course ? '주어진 값' : '예시 입력', '예시 출력', course ? coding({ ...problem.constants, ...example.variables }) : example.stdin,
-      examples[key][index])).join('');
+    '<section class="sample"><h3>' + (index + 1) + '번 샘플</h3>' +
+    compare(course ? '주어진 값' : '샘플 입력', '샘플 출력', course ? coding({ ...problem.constants, ...example.variables }) : example.stdin,
+      examples[key][index]) + '</section>').join('');
   const open = catalog[course].map(({ source }, index) => samples[course][source] ? index + 1 : 0).filter(Boolean);
   const current = open.indexOf(number);
-  display('<div class="split solve"><div class="workspace"><section class="desk editor">' +
+  const workspace = '<div class="workspace"><section class="desk editor">' +
     '<header class="editor-head"><strong>내 코드</strong><span>Python 3</span></header>' + given +
     '<textarea class="code" aria-label="내 코드" maxlength="50000" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>' +
     '<div class="actions"><button class="key" type="button" data-run>예시 실행</button><button class="key primary" type="button" data-submit>제출</button></div></section>' +
     '<section class="result" aria-label="실행 및 채점 결과"><div class="result-head"><h2>실행 결과</h2><span role="status">코드를 입력하고 예시 실행을 눌러 보세요.</span></div>' +
-    '<div class="result-detail"></div></section></div><article class="paper"><div class="meta"><strong>' + courses[course] + ' · ' + number +
+    '<div class="result-detail"></div></section></div>';
+  // 문제는 왼쪽, 코드는 오른쪽 (좁은 화면에서는 문제가 위)
+  display('<div class="split solve"><article class="paper"><div class="meta"><strong>' + courses[course] + ' · ' + number +
     '번</strong><span data-attempts>내 제출 ' + attempts(key).length + '회</span></div><h1>' + escape(item.title) + '</h1>' +
-    exercise + '<h3>출력</h3><p>' + escape(problem.output) + '</p><hr><h2>예시</h2>' + illustrated +
+    exercise + '<h3>출력</h3><p>' + escape(problem.output) + '</p><hr><h2>샘플</h2>' + illustrated +
     '<div class="neighbors">' + (open[current - 1] ? '<a href="' + path(course, open[current - 1]) + '">이전 문제</a>' : '') +
     '<a href="' + path(course) + '">문제 목록</a>' +
-    (open[current + 1] ? '<a href="' + path(course, open[current + 1]) + '">다음 문제</a>' : '') + '</div></article></div>');
+    (open[current + 1] ? '<a href="' + path(course, open[current + 1]) + '">다음 문제</a>' : '') + '</div></article>' + workspace + '</div>');
   const editor = screen.querySelector('textarea');
   const status = screen.querySelector('[role="status"]');
   const resultTitle = screen.querySelector('.result-head h2');
@@ -2162,11 +2194,36 @@ function solve(course, number) {
     clearTimeout(saveTimer);
     saveTimer = setTimeout(() => void save(editor.value).catch(() => alertText(status, '코드 자동 저장을 다시 시도해 주세요.')), 1200);
   });
-  editor.addEventListener('keydown', event => {
-    if (event.key === 'Tab' && !event.shiftKey && editor.selectionStart === editor.selectionEnd) {
-      event.preventDefault();
-      editor.setRangeText('    ', editor.selectionStart, editor.selectionEnd, 'end');
+  // 파이썬 들여쓰기 도우미. execCommand를 써야 Ctrl+Z로 되돌릴 수 있다.
+  const typeText = (text, from = editor.selectionStart, to = editor.selectionEnd) => {
+    editor.setSelectionRange(from, to);
+    if (!document.execCommand('insertText', false, text)) {
+      editor.setRangeText(text, from, to, 'end');
       editor.dispatchEvent(new Event('input'));
+    }
+  };
+  editor.addEventListener('keydown', event => {
+    if (event.isComposing || event.keyCode === 229 || event.ctrlKey || event.metaKey || event.altKey) return;
+    const { value, selectionStart: start, selectionEnd: end } = editor;
+    const lineStart = value.lastIndexOf('\n', start - 1) + 1;
+    const before = value.slice(lineStart, start);
+    if (event.key === 'Enter' && !event.shiftKey) {
+      event.preventDefault();
+      const indent = before.match(/^[ \t]*/)[0] + (/:\s*(#.*)?$/.test(before) ? '    ' : '');
+      typeText('\n' + indent);
+    } else if (event.key === 'Tab' && !event.shiftKey && start === end) {
+      event.preventDefault();
+      typeText('    ');
+    } else if (event.key === 'Tab' && event.shiftKey) {
+      event.preventDefault();
+      const stop = value.indexOf('\n', end > start && value[end - 1] === '\n' ? end - 1 : end);
+      const blockEnd = stop === -1 ? value.length : stop;
+      const block = value.slice(lineStart, blockEnd);
+      const outdented = block.replace(/^(?: {1,4}|\t)/gm, '');
+      if (outdented !== block) typeText(outdented, lineStart, blockEnd);
+    } else if (event.key === 'Backspace' && start === end && /^ +$/.test(before)) {
+      event.preventDefault();
+      typeText('', start - ((before.length - 1) % 4 + 1), start);
     }
   });
   const buttons = [...screen.querySelectorAll('[data-run], [data-submit]')];
@@ -2194,10 +2251,11 @@ function solve(course, number) {
     }
     function progress({ phase, count, current, result }) {
       if (phase === 'ready') live.innerHTML = problem.random ? randomRow(problem, [], false, course) :
-        Array.from({ length: count }, (_, index) => caseRow((index + 1) + '번', 'pending')).join('');
+        Array.from({ length: count }, (_, index) => caseRow((index + 1) + '번', 'pending', '', false,
+          inputPeek(problem, index, course))).join('');
       if (phase === 'testing') {
         alertText(status, '채점 중… ' + current + ' / ' + count);
-        if (!problem.random) setCase(current - 1, caseRow(current + '번', 'running'));
+        if (!problem.random) setCase(current - 1, caseRow(current + '번', 'running', '', false, inputPeek(problem, current - 1, course)));
       }
       if (phase === 'case') {
         if (problem.random) {
@@ -2206,7 +2264,8 @@ function solve(course, number) {
         } else {
           const first = !failShown && result.status !== 'accepted';
           if (first) failShown = true;
-          setCase(current - 1, caseRow(current + '번', result.status, caseDetail(result, course), first));
+          setCase(current - 1, caseRow(current + '번', result.status, caseDetail(result, course), first,
+          casePeek(problem, result, course)));
         }
       }
     }

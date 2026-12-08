@@ -116,6 +116,62 @@ begin
 end
 $$;
 
+-- 입장 허락: 선생님이 허락한 2시간 동안만 제출·초안 저장·신고를 받는다.
+create table public.class_access (
+  user_id uuid primary key references public.profiles(id) on delete cascade,
+  requested_at timestamptz,
+  allowed_until timestamptz,
+  changed_at timestamptz not null default now()
+);
+
+create function public.has_class_access() returns boolean
+language sql stable security definer set search_path = ''
+as $$
+  select public.is_teacher() or exists (
+    select 1 from public.class_access a join public.profiles p on p.id = a.user_id
+    where a.user_id = auth.uid() and p.status = 'approved' and a.allowed_until > now()
+  )
+$$;
+
+create function public.request_class_access() returns void
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  if not public.is_approved() then
+    raise exception '승인된 학생만 입장을 요청할 수 있어요.';
+  end if;
+  insert into public.class_access (user_id, requested_at, changed_at)
+    values (auth.uid(), now(), now())
+    on conflict (user_id) do update set
+      requested_at = case when public.class_access.allowed_until > now()
+        then public.class_access.requested_at else now() end,
+      changed_at = now();
+end
+$$;
+
+create function public.set_class_access(target uuid, action text) returns void
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  if not public.is_teacher() or action not in ('allow','deny','end') then
+    raise exception '입장 상태를 바꿀 수 없어요.';
+  end if;
+  update public.class_access set
+    allowed_until = case action when 'allow' then now() + interval '2 hours'
+      when 'end' then now() else allowed_until end,
+    requested_at = null,
+    changed_at = now()
+  where user_id = target
+    and exists (select 1 from public.profiles where id = target and role = 'student');
+end
+$$;
+
+alter table public.class_access enable row level security;
+revoke all on public.class_access from anon, authenticated;
+grant select on public.class_access to authenticated;
+create policy class_access_read on public.class_access for select to authenticated
+using (public.is_teacher() or user_id = auth.uid());
+
 alter table public.profiles enable row level security;
 alter table public.submissions enable row level security;
 alter table public.drafts enable row level security;
@@ -131,18 +187,18 @@ using (public.is_teacher() or (public.is_approved() and id = auth.uid()));
 create policy submissions_read on public.submissions for select to authenticated
 using (public.is_teacher() or (public.is_approved() and user_id = auth.uid()));
 create policy submissions_insert on public.submissions for insert to authenticated
-with check (public.is_approved() and user_id = auth.uid());
+with check (public.is_approved() and public.has_class_access() and user_id = auth.uid());
 create policy drafts_read on public.drafts for select to authenticated
 using (public.is_teacher() or (public.is_approved() and user_id = auth.uid()));
 create policy drafts_insert on public.drafts for insert to authenticated
-with check (public.is_approved() and user_id = auth.uid());
+with check (public.is_approved() and public.has_class_access() and user_id = auth.uid());
 create policy drafts_update on public.drafts for update to authenticated
-using (public.is_approved() and user_id = auth.uid())
-with check (public.is_approved() and user_id = auth.uid());
+using (public.is_approved() and public.has_class_access() and user_id = auth.uid())
+with check (public.is_approved() and public.has_class_access() and user_id = auth.uid());
 create policy reports_read on public.reports for select to authenticated
 using (public.is_teacher() or (public.is_approved() and user_id = auth.uid()));
 create policy reports_insert on public.reports for insert to authenticated
-with check (public.is_approved() and user_id = auth.uid() and exists (
+with check (public.is_approved() and public.has_class_access() and user_id = auth.uid() and exists (
   select 1 from public.submissions s where s.id = submission_id and s.user_id = auth.uid()
 ));
 
@@ -154,6 +210,10 @@ revoke execute on function public.is_approved(), public.is_teacher(), public.acc
   public.problem_stats(), public.set_student_status(uuid,text), public.accept_report(uuid) from public, anon;
 grant execute on function public.is_approved(), public.is_teacher(), public.account_state(),
   public.problem_stats(), public.set_student_status(uuid,text), public.accept_report(uuid) to authenticated;
+revoke execute on function public.has_class_access(), public.request_class_access(),
+  public.set_class_access(uuid,text) from public, anon;
+grant execute on function public.has_class_access(), public.request_class_access(),
+  public.set_class_access(uuid,text) to authenticated;
 
 create table if not exists public.classroom_updates (
   problem_key text primary key check (problem_key ~ '^[01]:[1-9][0-9]{0,2}$'),
@@ -193,6 +253,18 @@ begin
        where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'classroom_updates'
      ) then
     alter publication supabase_realtime add table public.classroom_updates;
+  end if;
+end
+$$;
+
+do $$
+begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
+     and not exists (
+       select 1 from pg_publication_tables
+       where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'class_access'
+     ) then
+    alter publication supabase_realtime add table public.class_access;
   end if;
 end
 $$;

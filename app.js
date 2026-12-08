@@ -2,7 +2,7 @@ import { accessToken, connected, schools, cleanName, signup, login, logout, curr
 import { supabaseUrl, supabasePublishableKey } from './config.js';
 import { samples } from './problems.js';
 import { grade } from './judge.js';
-import { watchClassroom } from './realtime.js';
+import { watchClassroom, watchAccess } from './realtime.js';
 
 const screen = document.querySelector('#screen');
 const navigation = document.querySelector('#navigation');
@@ -171,11 +171,32 @@ const compare = (left, right, first, second) => '<div class="compare"><div><stro
 const caseLabels = { pending: '대기', running: '… 채점 중', accepted: '✓ 통과', wrong: '✗ 틀림', error: '✗ 실행 에러',
   timeout: '⏱ 시간 초과', skipped: '– 건너뜀' };
 
-function caseRow(name, state, body = '', open = false) {
-  const head = '<span class="case-name">' + name + '</span><span class="case-state">' + caseLabels[state] + '</span>';
+function caseRow(name, state, body = '', open = false, peek = '') {
+  const head = '<span class="case-name">' + name + '</span><span class="case-peek">' + escape(peek) + '</span>' +
+    '<span class="case-state">' + caseLabels[state] + '</span>';
   return '<li class="case" data-state="' + state + '">' + (body
     ? '<details' + (open ? ' open' : '') + '><summary>' + head + '</summary><div class="case-detail">' + body + '</div></details>'
     : '<div class="case-head">' + head + '</div>') + '</li>';
+}
+
+// 접힌 줄에 바로 보이는 '넣은 값 → 나의 답'. 길면 …로 줄이고 전체는 펼쳐서 본다.
+const shorten = (text, limit) => {
+  const line = String(text ?? '').trim().replace(/\s*\n\s*/g, ' / ');
+  return line.length > limit ? line.slice(0, limit - 1) + '…' : line;
+};
+
+function inputPeek(problem, index, course) {
+  const test = problem.cases[index] ?? problem.cases[0];
+  if (!course) return shorten(test.stdin || '(입력 없음)', 26);
+  const values = Object.entries(test.variables ?? {});
+  return shorten(values.length === 1 ? JSON.stringify(values[0][1]) :
+    values.map(([name, value]) => name + '=' + JSON.stringify(value)).join(', ') || '(입력 없음)', 26);
+}
+
+function casePeek(problem, result, course) {
+  if (result.status === 'skipped') return inputPeek(problem, result.index, course);
+  const answer = result.status === 'timeout' ? '(시간 초과)' : result.error ? '(에러)' : result.output || '(출력 없음)';
+  return inputPeek(problem, result.index, course) + '  → ' + shorten(answer, 16);
 }
 
 function caseDetail(result, course) {
@@ -204,7 +225,8 @@ function randomRow(problem, results, done, course) {
 function caseList(problem, result, course) {
   if (problem.random) return randomRow(problem, result.cases, true, course);
   const first = result.cases.find(item => item.status !== 'accepted');
-  return result.cases.map(item => caseRow((item.index + 1) + '번', item.status, caseDetail(item, course), item === first)).join('');
+  return result.cases.map(item => caseRow((item.index + 1) + '번', item.status, caseDetail(item, course), item === first,
+    casePeek(problem, item, course))).join('');
 }
 
 function solve(course, number) {
@@ -217,25 +239,28 @@ function solve(course, number) {
   const given = course ? '<div class="given"><strong>주어진 변수</strong><pre>' + escape(coding({ ...problem.constants, ...test.variables })) + '</pre></div>' : '';
   const exercise = course ? '<h3>규칙</h3><p>' + escape(problem.rule) + '</p>' : '<h3>입력</h3><p>' + escape(problem.input) + '</p>';
   const illustrated = problem.cases.slice(0, problem.examples ?? 1).map((example, index) =>
-    compare(course ? '주어진 값' : '예시 입력', '예시 출력', course ? coding({ ...problem.constants, ...example.variables }) : example.stdin,
-      examples[key][index])).join('');
+    '<section class="sample"><h3>' + (index + 1) + '번 샘플</h3>' +
+    compare(course ? '주어진 값' : '샘플 입력', '샘플 출력', course ? coding({ ...problem.constants, ...example.variables }) : example.stdin,
+      examples[key][index]) + '</section>').join('');
   const open = catalog[course].map(({ source }, index) => samples[course][source] ? index + 1 : 0).filter(Boolean);
   const current = open.indexOf(number);
   const next = open[current + 1] ? path(course, open[current + 1]) : '';
-  display('<div class="split solve"><div class="workspace">' +
+  const workspace = '<div class="workspace">' +
     '<section class="result" aria-label="실행 및 채점 결과" tabindex="-1" hidden><div class="result-head"><h2>실행 결과</h2><span class="verdict" role="status"></span></div>' +
     '<div class="result-detail"></div></section><section class="desk editor">' +
     '<header class="editor-head"><strong>내 코드</strong><span>Python 3</span></header>' + given +
     '<textarea class="code" aria-label="내 코드" maxlength="50000" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>' +
     '<div class="actions"><button class="key" type="button" data-run>예시 실행</button><button class="key primary" type="button" data-submit>제출</button></div></section>' +
-    '<p class="draft-feedback error" role="alert" hidden></p></div><article class="paper">' +
+    '<p class="draft-feedback error" role="alert" hidden></p></div>';
+  // 문제는 왼쪽, 코드는 오른쪽 (좁은 화면에서는 문제가 위)
+  display('<div class="split solve"><article class="paper">' +
     '<nav class="neighbors" aria-label="문제 이동">' +
     (open[current - 1] ? '<a class="key" href="' + path(course, open[current - 1]) + '"><span aria-hidden="true">←</span> 이전 문제</a>' : '') +
     '<a class="key" href="' + path(course) + '">문제 목록</a>' +
     (next ? '<a class="key next-problem" href="' + next + '">다음 문제 <span aria-hidden="true">→</span></a>' : '') +
     '</nav><div class="meta"><strong>' + courses[course] + ' · ' + number +
     '번</strong><span data-attempts>내 제출 ' + attempts(key).length + '회</span></div><h1>' + escape(item.title) + '</h1>' +
-    exercise + '<h3>출력</h3><p>' + escape(problem.output) + '</p><hr><h2>예시</h2>' + illustrated + '</article></div>' +
+    exercise + '<h3>출력</h3><p>' + escape(problem.output) + '</p><hr><h2>샘플</h2>' + illustrated + '</article>' + workspace + '</div>' +
     '<dialog class="judge-dialog" aria-labelledby="judge-dialog-title">' +
     '<header><span aria-hidden="true">&gt;_</span> <span id="judge-dialog-title">CODE ME 채점 터미널</span></header>' +
     '<div class="terminal-body"><p class="terminal-verdict" role="status"></p><progress aria-label="채점 진행률" max="1"></progress>' +
@@ -280,11 +305,12 @@ function solve(course, number) {
       log('[준비] Python 실행 환경 연결');
       progress.value = 0;
       caseListView.innerHTML = problem.random ? randomRow(problem, [], false, course) :
-        Array.from({ length: count }, (_, index) => caseRow((index + 1) + '번', 'pending')).join('');
+        Array.from({ length: count }, (_, index) => caseRow((index + 1) + '번', 'pending', '', false,
+          inputPeek(problem, index, course))).join('');
     }
     if (phase === 'testing') {
       terminalCount.textContent = '테스트 ' + current + ' / ' + count + ' 실행 중';
-      if (!problem.random) setCase(current - 1, caseRow(current + '번', 'running'));
+      if (!problem.random) setCase(current - 1, caseRow(current + '번', 'running', '', false, inputPeek(problem, current - 1, course)));
     }
     if (phase === 'case') {
       progress.value = current;
@@ -294,7 +320,8 @@ function solve(course, number) {
       } else {
         const first = !failShown && result.status !== 'accepted';
         if (first) failShown = true;
-        setCase(current - 1, caseRow(current + '번', result.status, caseDetail(result, course), first));
+        setCase(current - 1, caseRow(current + '번', result.status, caseDetail(result, course), first,
+          casePeek(problem, result, course)));
       }
     }
   }
@@ -323,11 +350,36 @@ function solve(course, number) {
       .then(() => alertText(feedback, ''))
       .catch(() => alertText(feedback, '코드를 자동 저장하지 못했어요.')), 1200);
   });
-  editor.addEventListener('keydown', event => {
-    if (event.key === 'Tab' && !event.shiftKey && editor.selectionStart === editor.selectionEnd) {
-      event.preventDefault();
-      editor.setRangeText('    ', editor.selectionStart, editor.selectionEnd, 'end');
+  // 파이썬 들여쓰기 도우미. execCommand를 써야 Ctrl+Z로 되돌릴 수 있다.
+  const typeText = (text, from = editor.selectionStart, to = editor.selectionEnd) => {
+    editor.setSelectionRange(from, to);
+    if (!document.execCommand('insertText', false, text)) {
+      editor.setRangeText(text, from, to, 'end');
       editor.dispatchEvent(new Event('input'));
+    }
+  };
+  editor.addEventListener('keydown', event => {
+    if (event.isComposing || event.keyCode === 229 || event.ctrlKey || event.metaKey || event.altKey) return;
+    const { value, selectionStart: start, selectionEnd: end } = editor;
+    const lineStart = value.lastIndexOf('\n', start - 1) + 1;
+    const before = value.slice(lineStart, start);
+    if (event.key === 'Enter' && !event.shiftKey) {
+      event.preventDefault();
+      const indent = before.match(/^[ \t]*/)[0] + (/:\s*(#.*)?$/.test(before) ? '    ' : '');
+      typeText('\n' + indent);
+    } else if (event.key === 'Tab' && !event.shiftKey && start === end) {
+      event.preventDefault();
+      typeText('    ');
+    } else if (event.key === 'Tab' && event.shiftKey) {
+      event.preventDefault();
+      const stop = value.indexOf('\n', end > start && value[end - 1] === '\n' ? end - 1 : end);
+      const blockEnd = stop === -1 ? value.length : stop;
+      const block = value.slice(lineStart, blockEnd);
+      const outdented = block.replace(/^(?: {1,4}|\t)/gm, '');
+      if (outdented !== block) typeText(outdented, lineStart, blockEnd);
+    } else if (event.key === 'Backspace' && start === end && /^ +$/.test(before)) {
+      event.preventDefault();
+      typeText('', start - ((before.length - 1) % 4 + 1), start);
     }
   });
   const buttons = [...screen.querySelectorAll('[data-run], [data-submit]')];
@@ -728,6 +780,153 @@ async function teacher(section) {
   });
 }
 
+// ---- 입장 허락 ----
+// 학생은 로그인하면 입장 요청을 보내고, 선생님이 허락한 2시간 동안만 문제를 푼다.
+// 선생님 화면 위쪽 막대에 요청·수업 중 학생이 뜬다. 실시간 알림 + 15초 주기 확인.
+let access = { allowedUntil: 0, requestedAt: 0 };
+let accessLoadedFor;
+let accessWatch;
+let accessTimer;
+let teacherAccess = [];
+const accessBar = Object.assign(document.createElement('section'), { className: 'access-bar', hidden: true });
+accessBar.setAttribute('aria-label', '입장 요청');
+screen.before(accessBar);
+
+const needsAccess = () => connected && user && user !== preview && user.status === 'approved' && user.role === 'student';
+const accessOpen = () => !needsAccess() || access.allowedUntil > Date.now();
+const clockTime = value => new Date(value).toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' });
+
+async function loadAccess() {
+  let row;
+  try {
+    [row] = await request('/rest/v1/class_access?select=requested_at,allowed_until&user_id=eq.' + user.id);
+  } catch (error) {
+    // 마이그레이션 전 DB(테이블 없음)에서는 예전처럼 잠그지 않는다. DB 규칙도 아직 없어서 같은 동작이다.
+    if (error.code === 'PGRST205' || error.code === '42P01') {
+      access = { allowedUntil: Infinity, requestedAt: 0 };
+      accessLoadedFor = user.id;
+      return;
+    }
+    throw error;
+  }
+  access = { allowedUntil: Date.parse(row?.allowed_until ?? '') || 0, requestedAt: Date.parse(row?.requested_at ?? '') || 0 };
+  accessLoadedFor = user.id;
+  clearTimeout(accessTimer);
+  const left = access.allowedUntil - Date.now();
+  if (left > 0) accessTimer = setTimeout(() => void studentAccessChanged(), Math.min(left + 500, 2 ** 31 - 1));
+}
+
+async function studentAccessChanged() {
+  if (!needsAccess()) return;
+  const before = accessOpen();
+  try { await loadAccess(); } catch { return; }
+  if (before !== accessOpen()) void route().catch(showError);
+}
+
+function startAccessWatch() {
+  if (accessWatch || !connected || user?.status !== 'approved' || user === preview) return;
+  const teacherMode = user.role === 'teacher';
+  const refresh = teacherMode ? refreshRequests : studentAccessChanged;
+  let stop;
+  let reconnect;
+  const connect = () => {
+    try {
+      stop = watchAccess(teacherMode ? undefined : user.id, () => void refresh(), {
+        url: supabaseUrl, publishableKey: supabasePublishableKey, accessToken,
+        onDisconnect: () => { reconnect = setTimeout(connect, 60000); }
+      });
+    } catch {
+      reconnect = setTimeout(connect, 60000);
+    }
+  };
+  connect();
+  const poll = setInterval(() => void refresh(), 15000);
+  accessWatch = () => {
+    clearTimeout(reconnect);
+    clearInterval(poll);
+    clearTimeout(accessTimer);
+    stop?.();
+  };
+  if (teacherMode) void refresh();
+}
+
+function stopAccessWatch() {
+  accessWatch?.();
+  accessWatch = undefined;
+  accessLoadedFor = undefined;
+  access = { allowedUntil: 0, requestedAt: 0 };
+  teacherAccess = [];
+  accessBar.hidden = true;
+  accessBar.replaceChildren();
+}
+
+function gate() {
+  const ended = access.allowedUntil > 0;
+  display('<div class="split entry">' + intro() + '<section class="desk access-gate"><h2>' +
+    (ended ? '수업 시간이 끝났어요' : '선생님 허락을 기다리고 있어요') + '</h2><p>' +
+    (ended ? '다음 수업에서 선생님이 허락하면 이어서 풀 수 있어요. 지금까지 쓴 코드는 저장돼 있어요.'
+      : '선생님이 허락하면 이 화면이 바로 열려요. 허락받으면 2시간 동안 문제를 풀 수 있어요.') +
+    '</p><p class="hint" role="status"></p><div class="actions"><button class="key primary" type="button" data-request>' +
+    (ended ? '다시 입장 요청' : '입장 요청 다시 보내기') + '</button><a class="key" href="#signout">로그아웃</a></div></section></div>');
+  const status = screen.querySelector('.access-gate [role="status"]');
+  const button = screen.querySelector('[data-request]');
+  async function send() {
+    button.disabled = true;
+    try {
+      await request('/rest/v1/rpc/request_class_access', { method: 'POST', body: {} });
+      alertText(status, '입장 요청을 보냈어요 · ' + clockTime(Date.now()));
+    } catch (error) {
+      alertText(status, error.message);
+    } finally {
+      button.disabled = false;
+    }
+  }
+  button.addEventListener('click', () => void send());
+  if (!ended) void send();
+}
+
+function timeLeft(until) {
+  const minutes = Math.max(0, Math.ceil((Date.parse(until) - Date.now()) / 60000));
+  return (minutes >= 60 ? Math.floor(minutes / 60) + '시간 ' : '') + (minutes % 60) + '분';
+}
+
+async function refreshRequests() {
+  if (user?.role !== 'teacher') return;
+  const since = new Date(Date.now() - 2 * 3600000).toISOString();
+  const filter = '(requested_at.gte."' + since + '",allowed_until.gt."' + new Date().toISOString() + '")';
+  try {
+    teacherAccess = await request('/rest/v1/class_access?select=user_id,requested_at,allowed_until,profiles(name)' +
+      '&or=' + encodeURIComponent(filter) + '&order=requested_at.desc.nullslast');
+  } catch {
+    return;
+  }
+  renderRequests();
+}
+
+function renderRequests() {
+  const now = Date.now();
+  const open = row => Date.parse(row.allowed_until ?? '') > now;
+  const waiting = teacherAccess.filter(row => row.requested_at && !open(row));
+  const active = teacherAccess.filter(open);
+  accessBar.hidden = !waiting.length && !active.length;
+  accessBar.innerHTML = waiting.map(row => '<div class="access-row is-request"><span><strong>' + escape(row.profiles?.name) +
+    '</strong> 입장 요청 · ' + clockTime(row.requested_at) + '</span><span class="actions">' +
+    '<button class="key primary" type="button" data-access="allow" data-target="' + row.user_id + '">허락</button>' +
+    '<button class="key" type="button" data-access="deny" data-target="' + row.user_id + '">거절</button></span></div>').join('') +
+    active.map(row => '<div class="access-row"><span><strong>' + escape(row.profiles?.name) + '</strong> 수업 중 · ' +
+      timeLeft(row.allowed_until) + ' 남음</span><span class="actions"><button class="key" type="button" data-access="end" data-target="' +
+      row.user_id + '">수업 끝</button></span></div>').join('');
+  for (const button of accessBar.querySelectorAll('[data-access]')) button.addEventListener('click', async () => {
+    button.disabled = true;
+    try {
+      await request('/rest/v1/rpc/set_class_access', { method: 'POST', body: { target: button.dataset.target, action: button.dataset.access } });
+    } catch (error) {
+      alert(error.message);
+    }
+    await refreshRequests();
+  });
+}
+
 function problemTitle(key = '') {
   const [course, source] = key.split(':').map(Number);
   return catalog[course]?.find(item => item.source === source)?.title ?? key;
@@ -743,6 +942,7 @@ async function route() {
     return;
   }
   if (view === 'signout') {
+    stopAccessWatch();
     await logout().catch(() => {});
     user = null;
     drafts.clear();
@@ -759,6 +959,14 @@ async function route() {
     entry(user?.status === 'pending' && view !== 'login' || view === 'waiting' ? 'waiting' :
       view === 'signup' ? 'signup' : 'login');
     return;
+  }
+  startAccessWatch();
+  if (needsAccess()) {
+    if (accessLoadedFor !== user.id) await loadAccess().catch(() => {});
+    if (!accessOpen()) {
+      navigation.innerHTML = '<a href="#signout">로그아웃</a>';
+      return gate();
+    }
   }
   navigation.innerHTML = courses.map((title, index) => '<a class="key" href="' + path(index) + '"' +
     (view === 'course' && course === index ? ' aria-current="page"' : '') + '>' + title + '</a>').join('') +
