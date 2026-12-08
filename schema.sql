@@ -1,5 +1,6 @@
 create table public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
+  login_id text not null unique check (login_id ~ '^[a-z0-9_]{4,20}$'),
   name text not null check (char_length(name) between 1 and 120),
   school text not null check (school in ('BIBA','BSB','BWYA','DULWICH','ISB','KISB','WAB','YCIS','LOCAL')),
   birthday date not null check (birthday <= current_date),
@@ -48,8 +49,9 @@ create function public.create_profile() returns trigger
 language plpgsql security definer set search_path = ''
 as $$
 begin
-  insert into public.profiles(id, name, school, birthday)
-  values (new.id, btrim(new.raw_user_meta_data->>'name'), new.raw_user_meta_data->>'school',
+  insert into public.profiles(id, login_id, name, school, birthday)
+  values (new.id, lower(btrim(new.raw_user_meta_data->>'login_id')), btrim(new.raw_user_meta_data->>'name'),
+          new.raw_user_meta_data->>'school',
           (new.raw_user_meta_data->>'birthday')::date);
   return new;
 end

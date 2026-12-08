@@ -3,12 +3,15 @@ import { supabaseUrl, supabasePublishableKey } from './config.js';
 export const connected = Boolean(supabaseUrl && supabasePublishableKey);
 export const schools = ['BIBA','BSB','BWYA','DULWICH','ISB','KISB','WAB','YCIS','LOCAL'];
 export const cleanName = name => name.normalize('NFKC').trim().replace(/\s+/g, ' ');
+// 로그인 아이디: 영문 소문자·숫자·_ 4~20자. 대문자로 써도 소문자로 받는다.
+export const cleanId = loginId => loginId.normalize('NFKC').trim().toLowerCase();
+export const validId = loginId => /^[a-z0-9_]{4,20}$/.test(loginId);
 const storageKey = 'codeme-auth';
 let token = connected ? JSON.parse(sessionStorage.getItem(storageKey) ?? 'null') : null;
 let refreshTask;
 
-async function identity(name) {
-  const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(cleanName(name).toLowerCase()));
+async function identity(loginId) {
+  const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(cleanId(loginId)));
   const id = Array.from(new Uint8Array(bytes).slice(0, 28), byte => byte.toString(16).padStart(2, '0')).join('');
   return id + '@login.codeme.invalid';
 }
@@ -53,17 +56,18 @@ export async function currentUser() {
   return profiles[0] ?? null;
 }
 
-export async function login(name, password) {
-  const body = { email: await identity(name), password };
+export async function login(loginId, password) {
+  const body = { email: await identity(loginId), password };
   const result = await request('/auth/v1/token?grant_type=password', { method: 'POST', body, authenticated: false });
   session(result);
   return currentUser();
 }
 
-export async function suggestions(name) {
+export async function suggestions(loginId) {
   const choices = [];
+  const base = cleanId(loginId).slice(0, 16);
   for (let start = 1; choices.length < 2 && start < 101; start += 10) {
-    const names = Array.from({ length: 10 }, (_, index) => cleanName(name) + '_' + (start + index));
+    const names = Array.from({ length: 10 }, (_, index) => base + '_' + (start + index));
     const emails = await Promise.all(names.map(identity));
     const taken = new Set(await request('/rest/v1/rpc/taken_names', { method: 'POST', authenticated: false, body: { candidates: emails } }));
     for (const [index, email] of emails.entries()) {
@@ -73,17 +77,17 @@ export async function suggestions(name) {
   return choices;
 }
 
-export async function signup({ name, birthday, school, password }) {
-  const email = await identity(name);
+export async function signup({ loginId, name, birthday, school, password }) {
+  const email = await identity(loginId);
   const taken = await request('/rest/v1/rpc/taken_names', { method: 'POST', authenticated: false, body: { candidates: [email] } });
-  if (taken.length) return { suggestions: await suggestions(name) };
+  if (taken.length) return { suggestions: await suggestions(loginId) };
   try {
     await request('/auth/v1/signup', {
       method: 'POST', authenticated: false,
-      body: { email, password, data: { name: cleanName(name), birthday, school } }
+      body: { email, password, data: { login_id: cleanId(loginId), name: cleanName(name), birthday, school } }
     });
   } catch (error) {
-    if (error.code === 'user_already_exists') return { suggestions: await suggestions(name) };
+    if (error.code === 'user_already_exists') return { suggestions: await suggestions(loginId) };
     throw error;
   }
   return {};

@@ -1,4 +1,4 @@
-import { accessToken, connected, schools, cleanName, signup, login, logout, currentUser, request } from './account.js';
+import { accessToken, connected, schools, cleanName, cleanId, validId, signup, login, logout, currentUser, request } from './account.js';
 import { supabaseUrl, supabasePublishableKey } from './config.js';
 import { samples } from './problems.js';
 import { grade } from './judge.js';
@@ -54,7 +54,9 @@ function entry(mode) {
   display('<div class="split entry">' + intro() + '<section class="desk"><nav class="tabs" aria-label="계정 메뉴">' +
     '<a href="#login"' + (signupMode ? '' : ' aria-current="page"') + '>로그인</a><a href="#signup"' +
     (signupMode ? ' aria-current="page"' : '') + '>가입</a></nav>' +
-    '<form><label>학생 이름<input name="name" maxlength="120" autocomplete="username" required></label>' + fields +
+    '<form><label>아이디<input name="loginId" maxlength="20" autocomplete="username" autocapitalize="off" spellcheck="false" required>' +
+    (signupMode ? '<small>영문·숫자·_ 4~20자</small>' : '') + '</label>' +
+    (signupMode ? '<label>이름<input name="name" maxlength="120" autocomplete="name" required></label>' : '') + fields +
     '<label>비밀번호<input name="password" type="password" autocomplete="' + (signupMode ? 'new-password' : 'current-password') +
     '" ' + (signupMode ? 'minlength="6" ' : '') + 'required></label>' +
     (signupMode ? '<label>비밀번호 확인<input name="confirmation" type="password" autocomplete="new-password" required></label>' : '') +
@@ -70,8 +72,13 @@ function entry(mode) {
     const choices = form.querySelector('.suggestions');
     choices.replaceChildren();
     choices.hidden = true;
-    values.name = cleanName(values.name);
-    if (!values.name) return alertText(errorText, '학생 이름을 입력해 주세요.');
+    values.loginId = cleanId(values.loginId);
+    if (!values.loginId) return alertText(errorText, '아이디를 입력해 주세요.');
+    if (signupMode && !validId(values.loginId)) return alertText(errorText, '아이디는 영문·숫자·_ 4~20자로 만들어 주세요.');
+    if (signupMode) {
+      values.name = cleanName(values.name);
+      if (!values.name) return alertText(errorText, '이름을 입력해 주세요.');
+    }
     if (signupMode && values.password !== values.confirmation) return alertText(errorText, '비밀번호가 서로 달라요.');
     alertText(errorText, '');
     const button = form.querySelector('button');
@@ -80,15 +87,15 @@ function entry(mode) {
       if (signupMode) {
         const result = await signup(values);
         if (result.suggestions) {
-          alertText(errorText, '이미 사용 중인 이름이에요. 추천 이름을 선택하거나 다른 이름을 입력해 주세요.');
-          for (const name of result.suggestions) {
+          alertText(errorText, '이미 사용 중인 아이디예요. 추천 아이디를 선택하거나 다른 아이디를 입력해 주세요.');
+          for (const loginId of result.suggestions) {
             const choice = document.createElement('button');
             choice.className = 'key';
             choice.type = 'button';
-            choice.textContent = name;
+            choice.textContent = loginId;
             choice.addEventListener('click', () => {
-              form.elements.name.value = name;
-              form.elements.name.focus();
+              form.elements.loginId.value = loginId;
+              form.elements.loginId.focus();
               choices.hidden = true;
               alertText(errorText, '');
             });
@@ -99,7 +106,7 @@ function entry(mode) {
         }
         location.hash = 'waiting';
       } else {
-        user = await login(values.name, values.password);
+        user = await login(values.loginId, values.password);
         if (!user) throw new Error('학생 계정을 확인할 수 없어요.');
         if (user.status === 'withdrawn') {
           user = null;
@@ -110,7 +117,7 @@ function entry(mode) {
         location.hash = user.status === 'approved' ? 'home' : 'waiting';
       }
     } catch (error) {
-      alertText(errorText, error.code === 'invalid_credentials' ? '학생 이름 또는 비밀번호를 확인해 주세요.' : error.message);
+      alertText(errorText, error.code === 'invalid_credentials' ? '아이디 또는 비밀번호를 확인해 주세요.' : error.message);
     } finally {
       button.disabled = false;
     }
@@ -267,7 +274,7 @@ function solve(course, number) {
   const accountId = user.id;
   const test = problem.cases[0];
   const given = course ? '<div class="given"><strong>주어진 변수</strong><pre>' + escape(coding({ ...problem.constants, ...test.variables })) + '</pre></div>' : '';
-  const exercise = course ? '<h3>규칙</h3><p>' + escape(problem.rule) + '</p>' : '<h3>입력</h3><p>' + escape(problem.input) + '</p>';
+  const exercise = '<section class="spec">' + (course ? '<h3>규칙</h3><p>' + escape(problem.rule) : '<h3>입력</h3><p>' + escape(problem.input)) + '</p></section>';
   const illustrated = problem.cases.slice(0, problem.examples ?? 1).map((example, index) =>
     '<section class="sample"><h3>' + (index + 1) + '번 샘플</h3>' +
     compare(course ? '주어진 값' : '샘플 입력', '샘플 출력', course ? coding({ ...problem.constants, ...example.variables }) : example.stdin,
@@ -291,7 +298,7 @@ function solve(course, number) {
   display('<div class="split solve"><article class="paper">' +
     '<div class="meta"><strong>' + courses[course] + ' · ' + number +
     '번</strong><span data-attempts>내 제출 ' + attempts(key).length + '회</span></div><h1>' + escape(item.title) + '</h1>' +
-    exercise + '<h3>출력</h3><p>' + escape(problem.output) + '</p><hr><h2>샘플</h2>' + illustrated + '</article>' + workspace + '</div>' +
+    exercise + '<section class="spec"><h3>출력</h3><p>' + escape(problem.output) + '</p></section><hr><h2>샘플</h2>' + illustrated + '</article>' + workspace + '</div>' +
     '<dialog class="judge-dialog" aria-labelledby="judge-dialog-title">' +
     '<header><span aria-hidden="true">&gt;_</span> <span id="judge-dialog-title">CODE ME 채점 터미널</span></header>' +
     '<div class="terminal-body"><p class="terminal-verdict" role="status"></p><progress aria-label="채점 진행률" max="1"></progress>' +
@@ -578,9 +585,14 @@ function studentBadge(solved, attempted) {
   return '<span class="problem-badge' + style + '">' + label + '</span>';
 }
 
+// 선생님 화면: 같은 이름을 구별하도록 이름 옆에 아이디를 함께 보여 준다.
+function who(profile) {
+  return escape(profile?.name) + (profile?.login_id ? ' <small class="login-id">(' + escape(profile.login_id) + ')</small>' : '');
+}
+
 function studentOptions(students) {
   return students.map(student => '<option value="' + escape(student.id) + '">' + escape(student.name) +
-    ' · ' + escape(student.school) + '</option>').join('');
+    (student.login_id ? ' (' + escape(student.login_id) + ')' : '') + ' · ' + escape(student.school) + '</option>').join('');
 }
 
 function compareStudents(section, students, progress) {
@@ -610,7 +622,7 @@ function compareStudents(section, students, progress) {
     const totals = selected.map(student => problems.filter(({ source }) => progress.solved.get(student.id)?.has(index + ':' + source)).length);
     comparison.innerHTML = '<div class="table-wrap"><table class="problem-list"><thead><tr>' +
       '<th scope="col" class="number">번호</th><th scope="col">문제 제목</th>' +
-      selected.map((student, slot) => '<th scope="col">' + escape(student.name) + '<br><small>' +
+      selected.map((student, slot) => '<th scope="col">' + who(student) + '<br><small>' +
         totals[slot] + ' / ' + problems.length + ' 정답</small></th>').join('') +
       '</tr></thead><tbody>' + problems.map(({ source, title }, position) => {
         const key = index + ':' + source;
@@ -683,11 +695,12 @@ function classroom(section, students) {
       if (!section.isConnected || !details.open || current !== revision) return;
       activity.innerHTML = '<div class="table-wrap"><table><thead><tr><th scope="col">학생 이름</th>' +
         '<th scope="col">풀이 상태</th><th scope="col">마지막 제출</th><th scope="col">마지막 초안 저장</th>' +
-        '</tr></thead><tbody>' + students.map(({ id, name }) => {
+        '</tr></thead><tbody>' + students.map(student => {
+          const { id } = student;
           const record = submissions.get(id);
           const draftTime = drafts.get(id);
           const draft = drafts.has(id) && !draftTime ? '저장됨' : timestamp(draftTime);
-          return '<tr><th scope="row">' + escape(name) + '</th><td>' + studentBadge(record?.solved, !!record) +
+          return '<tr><th scope="row">' + who(student) + '</th><td>' + studentBadge(record?.solved, !!record) +
             '</td><td>' + timestamp(record?.recent) + '</td><td>' + draft + '</td></tr>';
         }).join('') + '</tbody></table></div>';
       feedback.textContent = '최근 확인 ' + clock.format(new Date());
@@ -756,8 +769,8 @@ async function teacher(section) {
   display('<section class="paper"><h1>학생 관리</h1><p role="status">불러오는 중…</p></section>');
   const panel = screen.firstElementChild;
   const [students, reports] = await Promise.all([
-    request('/rest/v1/profiles?select=id,name,school,birthday,status&role=eq.student&order=name.asc'),
-    request('/rest/v1/reports?select=submission_id,created_at,submissions(problem_key,verdict,profiles(name))&order=created_at.desc')
+    request('/rest/v1/profiles?select=id,login_id,name,school,birthday,status&role=eq.student&order=name.asc'),
+    request('/rest/v1/reports?select=submission_id,created_at,submissions(problem_key,verdict,profiles(name,login_id))&order=created_at.desc')
   ]);
   if (!panel.isConnected) return;
   const progress = await teacherProgress(students).catch(() => null);
@@ -768,10 +781,10 @@ async function teacher(section) {
     const solved = catalog[index].filter(({ source }) => keys.has(index + ':' + source)).length;
     return solved + ' / ' + catalog[index].length;
   };
-  panel.innerHTML = '<h1>학생 관리</h1><p role="status"></p><div class="table-wrap"><table><thead><tr>' +
-    '<th scope="col">학생 이름</th><th scope="col">학교</th><th scope="col">생일</th><th scope="col">상태</th>' +
+  panel.innerHTML = '<h1>학생 관리</h1><p role="status"></p><div class="table-wrap"><table class="student-table"><thead><tr>' +
+    '<th scope="col">학생 이름</th><th scope="col">아이디</th><th scope="col">학교</th><th scope="col">생일</th><th scope="col">상태</th>' +
     '<th class="number" scope="col">기초 진도</th><th class="number" scope="col">알고리즘 I 진도</th><th scope="col">관리</th></tr></thead><tbody>' +
-    students.map(student => '<tr><td>' + escape(student.name) + '</td><td>' + escape(student.school) + '</td><td>' +
+    students.map(student => '<tr><td>' + escape(student.name) + '</td><td>' + escape(student.login_id ?? '') + '</td><td>' + escape(student.school) + '</td><td>' +
       escape(student.birthday) + '</td><td>' + ({ pending: '승인 대기', approved: '승인', withdrawn: '탈퇴' })[student.status] +
       '</td><td class="number">' + progressCell(student, 0) + '</td><td class="number">' + progressCell(student, 1) +
       '</td><td><button class="key" data-student="' + student.id + '" data-next="' + (student.status === 'approved' ? 'withdrawn' : 'approved') +
@@ -781,7 +794,7 @@ async function teacher(section) {
     '<hr><details><summary>두 학생 비교</summary><div data-student-comparison></div></details>' +
     '<hr><details><summary>수업 현황</summary><div data-classroom></div></details>' +
     '<hr><h2>채점 이상 신고</h2>' +
-    (reports.length ? '<ul>' + reports.map(report => '<li>' + escape(report.submissions?.profiles?.name) + ' · ' +
+    (reports.length ? '<ul>' + reports.map(report => '<li>' + who(report.submissions?.profiles) + ' · ' +
       escape(problemTitle(report.submissions?.problem_key)) + ' <button class="key" data-accept="' +
       report.submission_id + '">정답 처리</button></li>').join('') + '</ul>' : '<p>신고된 제출이 없어요.</p>');
   const approved = students.filter(student => student.status === 'approved');
@@ -926,7 +939,7 @@ async function refreshRequests() {
   const since = new Date(Date.now() - 2 * 3600000).toISOString();
   const filter = '(requested_at.gte."' + since + '",allowed_until.gt."' + new Date().toISOString() + '")';
   try {
-    teacherAccess = await request('/rest/v1/class_access?select=user_id,requested_at,allowed_until,profiles(name)' +
+    teacherAccess = await request('/rest/v1/class_access?select=user_id,requested_at,allowed_until,profiles(name,login_id)' +
       '&or=' + encodeURIComponent(filter) + '&order=requested_at.desc.nullslast');
   } catch {
     return;
@@ -940,11 +953,11 @@ function renderRequests() {
   const waiting = teacherAccess.filter(row => row.requested_at && !open(row));
   const active = teacherAccess.filter(open);
   accessBar.hidden = !waiting.length && !active.length;
-  accessBar.innerHTML = waiting.map(row => '<div class="access-row is-request"><span><strong>' + escape(row.profiles?.name) +
+  accessBar.innerHTML = waiting.map(row => '<div class="access-row is-request"><span><strong>' + who(row.profiles) +
     '</strong> 입장 요청 · ' + clockTime(row.requested_at) + '</span><span class="actions">' +
     '<button class="key primary" type="button" data-access="allow" data-target="' + row.user_id + '">허락</button>' +
     '<button class="key" type="button" data-access="deny" data-target="' + row.user_id + '">거절</button></span></div>').join('') +
-    active.map(row => '<div class="access-row"><span><strong>' + escape(row.profiles?.name) + '</strong> 수업 중 · ' +
+    active.map(row => '<div class="access-row"><span><strong>' + who(row.profiles) + '</strong> 수업 중 · ' +
       timeLeft(row.allowed_until) + ' 남음</span><span class="actions"><button class="key" type="button" data-access="end" data-target="' +
       row.user_id + '">수업 끝</button></span></div>').join('');
   for (const button of accessBar.querySelectorAll('[data-access]')) button.addEventListener('click', async () => {
