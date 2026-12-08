@@ -339,6 +339,7 @@ function solve(course, number) {
   function terminalProgress({ phase, count, current, result }) {
     progress.max = count;
     if (phase === 'loading') log('> python 실행 환경 요청');
+    if (phase === 'retry') log('> 불러오지 못해서 한 번 더 요청');
     if (phase === 'ready') {
       log('[준비] Python 실행 환경 연결');
       progress.value = 0;
@@ -483,7 +484,14 @@ function solve(course, number) {
       }
       const countText = result.count && !(verdict !== 'accepted' && result.passed === result.count)
         ? result.passed + ' / ' + result.count + ' 통과' : '';
-      announce(verdict, verdict === 'accepted' ? (submit ? '✓ 정답입니다!' : '✓ 예시 통과!!') : statusLabels[verdict], countText);
+      announce(verdict, verdict === 'accepted' ? (submit ? '✓ 정답입니다!' : '✓ 예시 통과!!') :
+        result.load ? '파이썬을 불러오지 못했어요' : statusLabels[verdict], countText);
+      if (result.load) {
+        const help = '인터넷 연결을 확인하고 다시 눌러 주세요.';
+        detail.innerHTML = '<p class="hint">' + help + '</p>';
+        if (submit) log('> ' + help);
+        console.warn('Python 불러오기 실패:', result.error);
+      }
       if (submit && result.cases) {
         detail.innerHTML = '<ol class="case-list" aria-label="케이스별 결과">' + caseList(problem, result, course) + '</ol>';
       } else if (result.test) {
@@ -491,7 +499,7 @@ function solve(course, number) {
         detail.innerHTML = '<p><strong>' + (course ? '주어진 값' : '입력') + '</strong></p><pre>' + escape(values) + '</pre>' +
           compare('정답', '나의 답', result.expected, result.output);
       }
-      if (result.error && !(submit && result.cases)) detail.insertAdjacentHTML('beforeend', '<p class="error">' +
+      if (result.error && !result.load && !(submit && result.cases)) detail.insertAdjacentHTML('beforeend', '<p class="error">' +
         escape((result.line ? result.line + '번째 줄 · ' : '') + result.error) + '</p>');
       if (countText) detail.insertAdjacentHTML('beforeend', '<p class="hint">' + countText + '</p>');
       if (saved?.id) {

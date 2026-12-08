@@ -20,8 +20,8 @@ function request(payload, timeout, kind) {
       resolve(result);
     }
     const timer = setTimeout(() => finish({ status: kind }, true), timeout);
-    current.onmessage = ({ data }) => finish(data.system ? { status: 'system' } : data, data.system);
-    current.onerror = () => finish({ status: 'system' }, true);
+    current.onmessage = ({ data }) => finish(data.system ? { status: 'system', load: data.load, message: data.message } : data, data.system);
+    current.onerror = event => finish({ status: 'system', load: payload === 'load', message: event?.message }, true);
     current.postMessage(payload);
   });
 }
@@ -32,10 +32,20 @@ async function execute(code, test) {
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
-async function start() {
-  worker = new Worker(new URL('./judge-worker.js', import.meta.url), { type: 'module' });
-  return (await request('load', 45000, 'system')).ready;
+// 파이썬을 불러오지 못하면 새 워커로 한 번 더 시도한다. 실패 이유는 loadError에 남긴다.
+let loadError = '';
+async function start(onRetry = () => {}) {
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    if (attempt > 1) onRetry();
+    worker = new Worker(new URL('./judge-worker.js', import.meta.url), { type: 'module' });
+    const result = await request('load', 90000, 'system');
+    if (result.ready) return true;
+    loadError = result.message || (result.status === 'system' && !result.load ? '시간 초과' : '알 수 없는 이유');
+    reset();
+  }
+  return false;
 }
+const loadFailure = () => ({ status: 'system', load: true, error: loadError });
 
 // 제출이면 틀려도 모든 케이스를 돌리고 케이스별 결과를 cases에 담는다.
 // 시간 초과가 나면 남은 케이스는 skipped로 두고 멈춘다(무한 반복 코드가 케이스마다 3초씩 붙잡지 않게).
@@ -49,7 +59,7 @@ export async function grade(problem, code, submit, onProgress = () => {}, pace =
   const results = [];
   try {
     onProgress({ phase: 'loading', count });
-    if (!(await start())) return { status: 'system' };
+    if (!(await start(() => onProgress({ phase: 'retry', count })))) return loadFailure();
     onProgress({ phase: 'ready', count });
     for (const [index, test] of cases.entries()) {
       if (results.some(result => result.status === 'timeout')) {
@@ -60,7 +70,7 @@ export async function grade(problem, code, submit, onProgress = () => {}, pace =
       }
       onProgress({ phase: 'testing', count, current: index + 1 });
       if (pace) await sleep(pace);
-      if (!worker && !(await start())) return { status: 'system' };
+      if (!worker && !(await start())) return loadFailure();
       let expected;
       if (random) {
         expected = random.minimum + '~' + random.maximum + ' 사이의 정수';

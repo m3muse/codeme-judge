@@ -1,4 +1,5 @@
-const indexURL = 'https://cdn.jsdelivr.net/pyodide/v0.27.7/full/';
+// 앱과 같은 서버의 pyodide/ 폴더를 먼저 쓰고, 안 되면 CDN에서 받는다.
+const sources = [new URL('./pyodide/', import.meta.url).href, 'https://cdn.jsdelivr.net/pyodide/v0.27.7/full/'];
 let engine;
 const run = String.raw`
 import builtins, contextlib, io, json, traceback
@@ -35,10 +36,19 @@ def evaluate(payload):
 self.addEventListener('message', async ({ data }) => {
   try {
     if (data === 'load') {
-      const { loadPyodide } = await import(indexURL + 'pyodide.mjs');
-      engine = await loadPyodide({ indexURL });
-      engine.runPython(run);
-      self.postMessage({ ready: true });
+      const reasons = [];
+      for (const indexURL of sources) {
+        try {
+          const { loadPyodide } = await import(indexURL + 'pyodide.mjs');
+          engine = await loadPyodide({ indexURL });
+          engine.runPython(run);
+          self.postMessage({ ready: true, source: indexURL });
+          return;
+        } catch (error) {
+          reasons.push(new URL(indexURL).host + ': ' + (error?.message ?? error));
+        }
+      }
+      self.postMessage({ system: true, load: true, message: reasons.join(' / ') });
       return;
     }
     engine.globals.set('codeme_payload', JSON.stringify([data.code, data.stdin ?? '', data.variables ?? {}]));
