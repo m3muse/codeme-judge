@@ -141,6 +141,39 @@ function home() {
     '<li><strong>제출</strong>하면 여러 가지 입력으로 코드를 검사해요. 모든 테스트를 통과해야 정답이에요.</li></ul></section></div>');
 }
 
+function problemState(course, source) {
+  const key = course + ':' + source;
+  const state = hasAccepted(key) ? '정답' : attempts(key).length ? '시도함' : samples[course][source] ? '미풀이' : '준비 중';
+  const badgeClass = state === '정답' ? ' is-accepted' : state === '시도함' ? ' is-attempted' : '';
+  return '<span class="problem-badge' + badgeClass + '">' + state + '</span>';
+}
+
+// 문제 풀이 화면의 '문제 목록 ▾': 화면을 떠나지 않고 버튼 아래로 과정의 문제 목록을 펼친다.
+function problemMenu(course, number) {
+  const rows = catalog[course].map(({ source, title }, index) => {
+    const label = problemState(course, source) + '<span class="number">' + (index + 1) + '</span><span class="problem-menu-title">' +
+      escape(title) + '</span>';
+    return '<li' + (index + 1 === number ? ' aria-current="true"' : '') + '>' + (samples[course][source]
+      ? '<a href="' + path(course, index + 1) + '">' + label + '</a>' : '<span class="is-closed">' + label + '</span>') + '</li>';
+  }).join('');
+  return '<details class="problem-menu"><summary class="key">문제 목록 <span aria-hidden="true">▾</span></summary>' +
+    '<div class="problem-menu-panel"><a class="problem-menu-all" href="' + path(course) + '">' + courses[course] +
+    ' 전체 목록 보기</a><ol class="problem-menu-list">' + rows + '</ol></div></details>';
+}
+
+function closeProblemMenu(except) {
+  document.querySelectorAll('.problem-menu[open]').forEach(menu => { if (!menu.contains(except)) menu.open = false; });
+}
+document.addEventListener('click', event => closeProblemMenu(event.target));
+document.addEventListener('keydown', event => { if (event.key === 'Escape') closeProblemMenu(); });
+document.addEventListener('toggle', event => {
+  const menu = event.target;
+  if (!menu.matches?.('.problem-menu') || !menu.open) return;
+  const list = menu.querySelector('.problem-menu-list');
+  const current = list.querySelector('[aria-current]');
+  if (current) list.scrollTop = current.offsetTop - (list.clientHeight - current.offsetHeight) / 2;
+}, true);
+
 function list(course) {
   if (course === 2) {
     display('<section class="paper"><h1>' + courses[course] + '</h1><p>준비 중이에요.</p></section>');
@@ -150,11 +183,8 @@ function list(course) {
     const key = course + ':' + source;
     const open = samples[course][source];
     const stats = summary[key];
-    const tries = attempts(key);
-    const state = hasAccepted(key) ? '정답' : tries.length ? '시도함' : open ? '미풀이' : '준비 중';
-    const badgeClass = state === '정답' ? ' is-accepted' : state === '시도함' ? ' is-attempted' : '';
     const rate = stats?.submissions ? Math.round(1000 * stats.accepted / stats.submissions) / 10 + '%' : '–';
-    return '<tr><td class="problem-status"><span class="problem-badge' + badgeClass + '">' + state + '</span></td>' +
+    return '<tr><td class="problem-status">' + problemState(course, source) + '</td>' +
       '<td class="number">' + (index + 1) + '</td><td class="problem-title">' +
       (open ? '<a href="' + path(course, index + 1) + '">' + escape(title) + '</a>' : escape(title)) +
       '</td><td class="number">' + rate + '</td></tr>';
@@ -256,7 +286,7 @@ function solve(course, number) {
   // 문제 풀이 중에는 위쪽 메뉴가 과정 버튼 대신 이전·목록·다음 문제가 된다.
   navigation.innerHTML =
     (open[current - 1] ? '<a class="key" href="' + path(course, open[current - 1]) + '"><span aria-hidden="true">←</span> 이전 문제</a>' : '') +
-    '<a class="key" href="' + path(course) + '">문제 목록</a>' +
+    problemMenu(course, number) +
     (next ? '<a class="key next-problem" href="' + next + '">다음 문제 <span aria-hidden="true">→</span></a>' : '') + navigationTail();
   display('<div class="split solve"><article class="paper">' +
     '<div class="meta"><strong>' + courses[course] + ' · ' + number +

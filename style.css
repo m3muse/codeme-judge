@@ -135,6 +135,26 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 14px/1.55 var(--mono
 .neighbors .key { gap: 6px; font-size: 14px; }
 .neighbors .next-problem, #navigation .next-problem { border-color: #77a988; color: var(--deep); }
 #navigation .key span { margin: 0 2px; }
+/* 문제 풀이 화면의 '문제 목록 ▾' 펼침 목록 */
+.problem-menu { position: relative; }
+.problem-menu > summary { list-style: none; cursor: pointer; user-select: none; }
+.problem-menu > summary::-webkit-details-marker { display: none; }
+.problem-menu[open] > summary { border-color: #619274; }
+.problem-menu[open] > summary span { display: inline-block; transform: rotate(180deg); }
+.problem-menu-panel {
+  position: absolute; z-index: 30; top: calc(100% + 8px); left: 50%; transform: translateX(-50%);
+  width: min(360px, calc(100vw - 24px)); background: #fff; border: 1px solid #b9c3bb; border-radius: 6px;
+  box-shadow: 0 12px 28px #2428242e; overflow: hidden;
+}
+.problem-menu-all { display: block; padding: 10px 14px; border-bottom: 1px solid var(--line); color: var(--deep); font-weight: 750; font-size: 14px; text-decoration: none; background: #f6f8f5; }
+.problem-menu-all:hover { text-decoration: underline; }
+.problem-menu-list { position: relative; list-style: none; margin: 0; padding: 4px 0; max-height: min(60vh, 460px); overflow-y: auto; }
+.problem-menu-list a, .problem-menu-list .is-closed { display: grid; grid-template-columns: auto 2.2em minmax(0, 1fr); align-items: center; gap: 10px; padding: 6px 14px; color: var(--ink); text-decoration: none; font-size: 14px; }
+.problem-menu-list .is-closed { color: var(--muted); }
+.problem-menu-list a:hover { background: #eef4ed; }
+.problem-menu-list [aria-current] > * { background: #e3efe5; box-shadow: inset 3px 0 var(--green); font-weight: 750; }
+.problem-menu-list .problem-badge { min-width: 3.6em; font-size: 12px; }
+.problem-menu-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .judge-dialog {
   width: min(460px, calc(100% - 28px)); max-height: calc(100% - 28px); padding: 0;
   border: 1px solid #365345; border-radius: 8px;

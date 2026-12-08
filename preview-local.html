@@ -133,6 +133,26 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 14px/1.55 var(--mono
 .neighbors { margin-top: 16px; display: flex; gap: 12px; }
 #navigation .next-problem { border-color: #77a988; color: var(--deep); }
 #navigation .key span { margin: 0 2px; }
+/* 문제 풀이 화면의 '문제 목록 ▾' 펼침 목록 */
+.problem-menu { position: relative; }
+.problem-menu > summary { list-style: none; cursor: pointer; user-select: none; }
+.problem-menu > summary::-webkit-details-marker { display: none; }
+.problem-menu[open] > summary { border-color: #619274; }
+.problem-menu[open] > summary span { display: inline-block; transform: rotate(180deg); }
+.problem-menu-panel {
+  position: absolute; z-index: 30; top: calc(100% + 8px); left: 50%; transform: translateX(-50%);
+  width: min(360px, calc(100vw - 24px)); background: #fff; border: 1px solid #b9c3bb; border-radius: 6px;
+  box-shadow: 0 12px 28px #2428242e; overflow: hidden;
+}
+.problem-menu-all { display: block; padding: 10px 14px; border-bottom: 1px solid var(--line); color: var(--deep); font-weight: 750; font-size: 14px; text-decoration: none; background: #f6f8f5; }
+.problem-menu-all:hover { text-decoration: underline; }
+.problem-menu-list { position: relative; list-style: none; margin: 0; padding: 4px 0; max-height: min(60vh, 460px); overflow-y: auto; }
+.problem-menu-list a, .problem-menu-list .is-closed { display: grid; grid-template-columns: auto 2.2em minmax(0, 1fr); align-items: center; gap: 10px; padding: 6px 14px; color: var(--ink); text-decoration: none; font-size: 14px; }
+.problem-menu-list .is-closed { color: var(--muted); }
+.problem-menu-list a:hover { background: #eef4ed; }
+.problem-menu-list [aria-current] > * { background: #e3efe5; box-shadow: inset 3px 0 var(--green); font-weight: 750; }
+.problem-menu-list .problem-badge { min-width: 3.6em; font-size: 12px; }
+.problem-menu-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .preview-link { display: inline-block; margin-top: 16px; font-size: 13px; }
 @media (max-width: 680px) {
   .split, .split.solve { grid-template-columns: minmax(0,1fr); }
@@ -2064,6 +2084,39 @@ function home() {
     '<li><strong>제출</strong>하면 여러 가지 입력으로 코드를 검사해요. 모든 테스트를 통과해야 정답이에요.</li></ul></section></div>');
 }
 
+function problemState(course, source) {
+  const key = course + ':' + source;
+  const state = hasAccepted(key) ? '정답' : attempts(key).length ? '시도함' : samples[course][source] ? '미풀이' : '준비 중';
+  const badgeClass = state === '정답' ? ' is-accepted' : state === '시도함' ? ' is-attempted' : '';
+  return '<span class="problem-badge' + badgeClass + '">' + state + '</span>';
+}
+
+// 문제 풀이 화면의 '문제 목록 ▾': 화면을 떠나지 않고 버튼 아래로 과정의 문제 목록을 펼친다.
+function problemMenu(course, number) {
+  const rows = catalog[course].map(({ source, title }, index) => {
+    const label = problemState(course, source) + '<span class="number">' + (index + 1) + '</span><span class="problem-menu-title">' +
+      escape(title) + '</span>';
+    return '<li' + (index + 1 === number ? ' aria-current="true"' : '') + '>' + (samples[course][source]
+      ? '<a href="' + path(course, index + 1) + '">' + label + '</a>' : '<span class="is-closed">' + label + '</span>') + '</li>';
+  }).join('');
+  return '<details class="problem-menu"><summary class="key">문제 목록 <span aria-hidden="true">▾</span></summary>' +
+    '<div class="problem-menu-panel"><a class="problem-menu-all" href="' + path(course) + '">' + courses[course] +
+    ' 전체 목록 보기</a><ol class="problem-menu-list">' + rows + '</ol></div></details>';
+}
+
+function closeProblemMenu(except) {
+  document.querySelectorAll('.problem-menu[open]').forEach(menu => { if (!menu.contains(except)) menu.open = false; });
+}
+document.addEventListener('click', event => closeProblemMenu(event.target));
+document.addEventListener('keydown', event => { if (event.key === 'Escape') closeProblemMenu(); });
+document.addEventListener('toggle', event => {
+  const menu = event.target;
+  if (!menu.matches?.('.problem-menu') || !menu.open) return;
+  const list = menu.querySelector('.problem-menu-list');
+  const current = list.querySelector('[aria-current]');
+  if (current) list.scrollTop = current.offsetTop - (list.clientHeight - current.offsetHeight) / 2;
+}, true);
+
 function list(course) {
   if (course === 2) {
     display('<section class="paper"><h1>' + courses[course] + '</h1><p>준비 중이에요.</p></section>');
@@ -2073,11 +2126,8 @@ function list(course) {
     const key = course + ':' + source;
     const open = samples[course][source];
     const stats = summary[key];
-    const tries = attempts(key);
-    const state = hasAccepted(key) ? '정답' : tries.length ? '시도함' : open ? '미풀이' : '준비 중';
-    const badgeClass = state === '정답' ? ' is-accepted' : state === '시도함' ? ' is-attempted' : '';
     const rate = stats?.submissions ? Math.round(1000 * stats.accepted / stats.submissions) / 10 + '%' : '–';
-    return '<tr><td class="problem-status"><span class="problem-badge' + badgeClass + '">' + state + '</span></td>' +
+    return '<tr><td class="problem-status">' + problemState(course, source) + '</td>' +
       '<td class="number">' + (index + 1) + '</td><td class="problem-title">' +
       (open ? '<a href="' + path(course, index + 1) + '">' + escape(title) + '</a>' : escape(title)) +
       '</td><td class="number">' + rate + '</td></tr>';
@@ -2176,7 +2226,7 @@ function solve(course, number) {
   // 문제 풀이 중에는 위쪽 메뉴가 과정 버튼 대신 이전·목록·다음 문제가 된다.
   navigation.innerHTML =
     (open[current - 1] ? '<a class="key" href="' + path(course, open[current - 1]) + '"><span aria-hidden="true">←</span> 이전 문제</a>' : '') +
-    '<a class="key" href="' + path(course) + '">문제 목록</a>' +
+    problemMenu(course, number) +
     (open[current + 1] ? '<a class="key next-problem" href="' + path(course, open[current + 1]) + '">다음 문제 <span aria-hidden="true">→</span></a>' : '') +
     navigationTail();
   display('<div class="split solve"><article class="paper"><div class="meta"><strong>' + courses[course] + ' · ' + number +
