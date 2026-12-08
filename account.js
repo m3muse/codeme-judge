@@ -5,6 +5,7 @@ export const schools = ['BIBA','BSB','BWYA','DULWICH','ISB','KISB','WAB','YCIS',
 export const cleanName = name => name.normalize('NFKC').trim().replace(/\s+/g, ' ');
 const storageKey = 'codeme-auth';
 let token = connected ? JSON.parse(sessionStorage.getItem(storageKey) ?? 'null') : null;
+let refreshTask;
 
 async function identity(name) {
   const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(cleanName(name).toLowerCase()));
@@ -18,16 +19,24 @@ function session(value) {
   else sessionStorage.removeItem(storageKey);
 }
 
+export async function accessToken() {
+  const previous = token;
+  if (previous?.expires_at < Date.now() / 1000 + 30) {
+    refreshTask ??= request('/auth/v1/token?grant_type=refresh_token', {
+      method: 'POST', body: { refresh_token: previous.refresh_token }, authenticated: false
+    }).then(refreshed => {
+      if (token === previous) session(refreshed);
+    }).finally(() => { refreshTask = undefined; });
+    await refreshTask;
+  }
+  return token?.access_token;
+}
+
 export async function request(path, { method = 'GET', body, authenticated = true, prefer } = {}) {
   if (!connected) throw new Error('Supabase 연결이 필요해요.');
-  if (authenticated && token?.expires_at < Date.now() / 1000 + 30) {
-    const refreshed = await request('/auth/v1/token?grant_type=refresh_token', {
-      method: 'POST', body: { refresh_token: token.refresh_token }, authenticated: false
-    });
-    session(refreshed);
-  }
+  const access = authenticated ? await accessToken() : null;
   const headers = { apikey: supabasePublishableKey, 'Content-Type': 'application/json' };
-  if (authenticated && token?.access_token) headers.Authorization = 'Bearer ' + token.access_token;
+  if (access) headers.Authorization = 'Bearer ' + access;
   if (prefer) headers.Prefer = prefer;
   const response = await fetch(supabaseUrl.replace(/\/$/, '') + path, {
     method, headers, body: body === undefined ? undefined : JSON.stringify(body)

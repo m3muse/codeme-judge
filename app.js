@@ -1,6 +1,8 @@
-import { connected, schools, cleanName, signup, login, logout, currentUser, request } from './account.js';
+import { accessToken, connected, schools, cleanName, signup, login, logout, currentUser, request } from './account.js';
+import { supabaseUrl, supabasePublishableKey } from './config.js';
 import { samples } from './problems.js';
 import { grade } from './judge.js';
+import { watchClassroom } from './realtime.js';
 
 const screen = document.querySelector('#screen');
 const navigation = document.querySelector('#navigation');
@@ -15,6 +17,7 @@ let activeGrade = false;
 let catalog;
 let examples;
 let submissions = [];
+let disposeClassroom;
 let summary = {};
 const drafts = new Map();
 
@@ -25,6 +28,8 @@ async function loadFile(name) {
 }
 
 function display(content) {
+  disposeClassroom?.();
+  disposeClassroom = undefined;
   screen.innerHTML = content;
 }
 
@@ -163,6 +168,45 @@ function list(course) {
 const compare = (left, right, first, second) => '<div class="compare"><div><strong>' + left + '</strong><pre>' +
   escape(first) + '</pre></div><div><strong>' + right + '</strong><pre>' + escape(second) + '</pre></div></div>';
 
+const caseLabels = { pending: '대기', running: '… 채점 중', accepted: '✓ 통과', wrong: '✗ 틀림', error: '✗ 실행 에러',
+  timeout: '⏱ 시간 초과', skipped: '– 건너뜀' };
+
+function caseRow(name, state, body = '', open = false) {
+  const head = '<span class="case-name">' + name + '</span><span class="case-state">' + caseLabels[state] + '</span>';
+  return '<li class="case" data-state="' + state + '">' + (body
+    ? '<details' + (open ? ' open' : '') + '><summary>' + head + '</summary><div class="case-detail">' + body + '</div></details>'
+    : '<div class="case-head">' + head + '</div>') + '</li>';
+}
+
+function caseDetail(result, course) {
+  if (result.status === 'skipped') return '<p class="hint">앞 케이스에서 시간 초과가 나서 채점하지 않았어요.</p>';
+  const values = course ? coding(result.test.variables) : result.test.stdin;
+  return '<p><strong>' + (course ? '주어진 값' : '입력') + '</strong></p><pre>' + escape(values || '(입력 없음)') + '</pre>' +
+    compare('정답', '나의 답', result.expected, result.output) +
+    (result.status === 'timeout' ? '<p class="error">3초 안에 끝나지 않았어요. 끝나지 않는 반복이 없는지 확인해 보세요.</p>' : '') +
+    (result.error ? '<p class="error">' + escape((result.line ? result.line + '번째 줄 · ' : '') + result.error) + '</p>' : '');
+}
+
+// 무작위 문제는 50번 뽑기를 한 줄로 모아 보여 준다.
+function randomRow(problem, results, done, course) {
+  const { count, distinct } = problem.random;
+  const failed = results.find(result => result.status !== 'accepted');
+  const numbers = [...new Set(results.filter(result => result.status === 'accepted').map(result => Number(result.output)))]
+    .sort((a, b) => a - b);
+  const few = done && !failed && numbers.length < distinct;
+  const state = failed ? failed.status : few ? 'wrong' : done ? 'accepted' : 'running';
+  const body = '<p><strong>나온 숫자</strong></p><pre>' + escape(numbers.join(', ') || '(아직 없음)') + '</pre>' +
+    (failed ? caseDetail(failed, course) : '') +
+    (few ? '<p class="error">출력된 숫자의 종류가 너무 적어요. (' + numbers.length + '종류, ' + distinct + '종류 이상 필요)</p>' : '');
+  return caseRow('무작위 ' + results.length + ' / ' + count + '번', state, body, Boolean(failed || few));
+}
+
+function caseList(problem, result, course) {
+  if (problem.random) return randomRow(problem, result.cases, true, course);
+  const first = result.cases.find(item => item.status !== 'accepted');
+  return result.cases.map(item => caseRow((item.index + 1) + '번', item.status, caseDetail(item, course), item === first)).join('');
+}
+
 function solve(course, number) {
   const item = catalog[course][number - 1];
   const problem = item && samples[course][item.source];
@@ -195,7 +239,8 @@ function solve(course, number) {
     '<dialog class="judge-dialog" aria-labelledby="judge-dialog-title">' +
     '<header><span aria-hidden="true">&gt;_</span> <span id="judge-dialog-title">CODE ME 채점 터미널</span></header>' +
     '<div class="terminal-body"><p class="terminal-verdict" role="status"></p><progress aria-label="채점 진행률" max="1"></progress>' +
-    '<p class="terminal-count"></p><pre class="terminal-log" aria-label="채점 로그"></pre></div>' +
+    '<p class="terminal-count"></p><pre class="terminal-log" aria-label="채점 로그"></pre>' +
+    '<ol class="case-list" aria-label="케이스별 결과"></ol></div>' +
     '<footer class="actions"><button class="key terminal-close" type="button">닫기</button>' +
     (next ? '<a class="key primary terminal-next" href="' + next + '" hidden>다음 문제 <span aria-hidden="true">→</span></a>' : '') +
     '</footer></dialog>');
@@ -211,25 +256,46 @@ function solve(course, number) {
   const progress = dialog.querySelector('progress');
   const terminalCount = dialog.querySelector('.terminal-count');
   const nextLink = dialog.querySelector('.terminal-next');
+  const caseListView = dialog.querySelector('.case-list');
   let logs = [];
+  let drawn = [];
+  let failShown = false;
   function log(message) {
     logs.push(message);
-    terminalLog.textContent = logs.slice(-6).join('\n');
+    terminalLog.textContent = logs.slice(-2).join('\n');
+  }
+  function setCase(index, html) {
+    const row = caseListView.children[index];
+    if (!row) return;
+    row.outerHTML = html;
+    caseListView.children[index].scrollIntoView({ block: 'nearest' });
   }
   function showResult() {
     if (resultPanel.isConnected && !dialog.open) resultPanel.scrollIntoView({ block: 'nearest' });
   }
-  function terminalProgress({ phase, count, current }) {
+  function terminalProgress({ phase, count, current, result }) {
     progress.max = count;
     if (phase === 'loading') log('> python 실행 환경 요청');
     if (phase === 'ready') {
       log('[준비] Python 실행 환경 연결');
       progress.value = 0;
+      caseListView.innerHTML = problem.random ? randomRow(problem, [], false, course) :
+        Array.from({ length: count }, (_, index) => caseRow((index + 1) + '번', 'pending')).join('');
     }
-    if (phase === 'testing') terminalCount.textContent = '테스트 ' + current + ' / ' + count + ' 실행 중';
-    if (phase === 'passed') {
+    if (phase === 'testing') {
+      terminalCount.textContent = '테스트 ' + current + ' / ' + count + ' 실행 중';
+      if (!problem.random) setCase(current - 1, caseRow(current + '번', 'running'));
+    }
+    if (phase === 'case') {
       progress.value = current;
-      log('[통과] 테스트 ' + current + ' / ' + count);
+      if (problem.random) {
+        drawn.push(result);
+        caseListView.innerHTML = randomRow(problem, drawn, current === count, course);
+      } else {
+        const first = !failShown && result.status !== 'accepted';
+        if (first) failShown = true;
+        setCase(current - 1, caseRow(current + '번', result.status, caseDetail(result, course), first));
+      }
     }
   }
   const close = dialog.querySelector('.terminal-close');
@@ -283,6 +349,9 @@ function solve(course, number) {
     if (submit) {
       logs = [];
       terminalLog.textContent = '';
+      caseListView.replaceChildren();
+      drawn = [];
+      failShown = false;
       terminalVerdict.textContent = '채점 중…';
       dialog.dataset.verdict = 'pending';
       progress.hidden = false;
@@ -304,7 +373,8 @@ function solve(course, number) {
     }
     try {
       const result = await grade({ ...problem, cases: problem.cases.map(testCase => course ?
-        { variables: { ...problem.constants, ...testCase.variables } } : testCase) }, code, submit, submit ? terminalProgress : undefined);
+        { variables: { ...problem.constants, ...testCase.variables } } : testCase) }, code, submit, submit ? terminalProgress : undefined,
+        submit && !problem.random ? 600 : 0);
       if (user?.id !== accountId) return;
       const verdict = result.status;
       let saved;
@@ -321,14 +391,17 @@ function solve(course, number) {
         const tries = screen.querySelector('[data-attempts]');
         if (status.isConnected && tries) tries.textContent = '내 제출 ' + attempts(key).length + '회';
       }
-      const countText = result.count ? result.passed + ' / ' + result.count + ' 통과' : '';
+      const countText = result.count && !(verdict !== 'accepted' && result.passed === result.count)
+        ? result.passed + ' / ' + result.count + ' 통과' : '';
       announce(verdict, verdict === 'accepted' ? (submit ? '✓ 정답입니다!' : '✓ 예시 통과!!') : statusLabels[verdict], countText);
-      if (result.test) {
+      if (submit && result.cases) {
+        detail.innerHTML = '<ol class="case-list" aria-label="케이스별 결과">' + caseList(problem, result, course) + '</ol>';
+      } else if (result.test) {
         const values = course ? coding(result.test.variables) : result.test.stdin;
         detail.innerHTML = '<p><strong>' + (course ? '주어진 값' : '입력') + '</strong></p><pre>' + escape(values) + '</pre>' +
           compare('정답', '나의 답', result.expected, result.output);
       }
-      if (result.error) detail.insertAdjacentHTML('beforeend', '<p class="error">' +
+      if (result.error && !(submit && result.cases)) detail.insertAdjacentHTML('beforeend', '<p class="error">' +
         escape((result.line ? result.line + '번째 줄 · ' : '') + result.error) + '</p>');
       if (countText) detail.insertAdjacentHTML('beforeend', '<p class="hint">' + countText + '</p>');
       if (saved?.id) {
@@ -359,19 +432,244 @@ function solve(course, number) {
   });
 }
 
+async function* submissionPages(select, filters) {
+  let after = '';
+  while (true) {
+    const rows = await request('/rest/v1/submissions?select=id,' + select + filters + '&order=id.asc&limit=1000' +
+      (after ? '&id=gt.' + encodeURIComponent(after) : ''));
+    if (!rows.length) return;
+    yield rows;
+    after = rows.at(-1).id;
+  }
+}
+
+async function ownSubmissions(accountId) {
+  const rows = [];
+  for await (const page of submissionPages('problem_key,verdict', '&user_id=eq.' + encodeURIComponent(accountId))) {
+    rows.push(...page);
+  }
+  return rows;
+}
+
 async function loadStudentData() {
   if (!user || user.status !== 'approved' || user === preview) return;
+  const accountId = user.id;
   const [rows, saved, stats] = await Promise.all([
-    request('/rest/v1/submissions?select=id,problem_key,verdict&order=created_at.desc&limit=1000'),
-    request('/rest/v1/drafts?select=problem_key,code&limit=1000'),
+    ownSubmissions(accountId),
+    request('/rest/v1/drafts?select=problem_key,code&user_id=eq.' + encodeURIComponent(accountId)),
     request('/rest/v1/rpc/problem_stats', { method: 'POST', body: {} })
   ]);
+  if (user?.id !== accountId) return;
   submissions = rows;
   for (const row of saved) drafts.set(row.problem_key, row.code);
   summary = Object.fromEntries(stats.map(row => [row.problem_key, row]));
 }
 
-async function teacher() {
+async function teacherProgress(students) {
+  const active = new Set(students.filter(student => student.status === 'approved').map(student => student.id));
+  const known = new Set(catalog.flatMap((course, index) => course.map(({ source }) => index + ':' + source)));
+  const solved = new Map();
+  const attempted = new Map();
+  const wrong = new Map();
+  if (!active.size) return { solved, attempted, wrong };
+
+  const filters = '&profiles.role=eq.student&profiles.status=eq.approved';
+  for await (const rows of submissionPages('user_id,problem_key,verdict,profiles!inner(id)', filters)) {
+    for (const { user_id, problem_key, verdict } of rows) {
+      if (!active.has(user_id) || !known.has(problem_key)) continue;
+      if (!attempted.has(user_id)) attempted.set(user_id, new Set());
+      attempted.get(user_id).add(problem_key);
+      if (verdict === 'accepted') {
+        if (!solved.has(user_id)) solved.set(user_id, new Set());
+        solved.get(user_id).add(problem_key);
+      }
+      if (verdict === 'wrong') wrong.set(problem_key, (wrong.get(problem_key) ?? 0) + 1);
+    }
+  }
+  return { solved, attempted, wrong };
+}
+
+function studentBadge(solved, attempted) {
+  const label = solved ? '정답' : attempted ? '시도함' : '미풀이';
+  const style = solved ? ' is-accepted' : attempted ? ' is-attempted' : '';
+  return '<span class="problem-badge' + style + '">' + label + '</span>';
+}
+
+function studentOptions(students) {
+  return students.map(student => '<option value="' + escape(student.id) + '">' + escape(student.name) +
+    ' · ' + escape(student.school) + '</option>').join('');
+}
+
+function compareStudents(section, students, progress) {
+  if (students.length < 2 || !progress) {
+    section.innerHTML = '<p>비교하려면 승인된 학생 두 명과 진도 기록이 필요해요.</p>';
+    return;
+  }
+  const options = studentOptions(students);
+  section.innerHTML = '<div class="teacher-filters"><label>첫 번째 학생<select data-left>' + options +
+    '</select></label><label>두 번째 학생<select data-right>' + options +
+    '</select></label><label>과정<select data-course><option value="0">파이썬 기초</option>' +
+    '<option value="1">파이썬 알고리즘 I</option></select></label></div><div data-comparison></div>';
+  const left = section.querySelector('[data-left]');
+  const right = section.querySelector('[data-right]');
+  const course = section.querySelector('[data-course]');
+  const comparison = section.querySelector('[data-comparison]');
+  right.selectedIndex = 1;
+
+  function render() {
+    const index = Number(course.value);
+    const selected = [left.value, right.value].map(id => students.find(student => student.id === id));
+    if (selected[0] === selected[1]) {
+      comparison.innerHTML = '<p role="status">서로 다른 학생을 선택해 주세요.</p>';
+      return;
+    }
+    const problems = catalog[index];
+    const totals = selected.map(student => problems.filter(({ source }) => progress.solved.get(student.id)?.has(index + ':' + source)).length);
+    comparison.innerHTML = '<div class="table-wrap"><table class="problem-list"><thead><tr>' +
+      '<th scope="col" class="number">번호</th><th scope="col">문제 제목</th>' +
+      selected.map((student, slot) => '<th scope="col">' + escape(student.name) + '<br><small>' +
+        totals[slot] + ' / ' + problems.length + ' 정답</small></th>').join('') +
+      '</tr></thead><tbody>' + problems.map(({ source, title }, position) => {
+        const key = index + ':' + source;
+        return '<tr><td class="number">' + (position + 1) + '</td><td class="problem-title">' + escape(title) +
+          '</td>' + selected.map(({ id }) => '<td>' + studentBadge(progress.solved.get(id)?.has(key),
+            progress.attempted.get(id)?.has(key)) + '</td>').join('') + '</tr>';
+      }).join('') + '</tbody></table></div>';
+  }
+  section.addEventListener('change', render);
+  render();
+}
+
+async function classroomActivity(problemKey) {
+  const filters = '&problem_key=eq.' + encodeURIComponent(problemKey) +
+    '&profiles.role=eq.student&profiles.status=eq.approved';
+  const submissions = new Map();
+  for await (const rows of submissionPages('user_id,verdict,created_at,profiles!inner(id)', filters)) {
+    for (const { user_id, verdict, created_at } of rows) {
+      const record = submissions.get(user_id) ?? { solved: false, recent: '' };
+      record.solved ||= verdict === 'accepted';
+      if (Date.parse(created_at) > Date.parse(record.recent) || !record.recent) record.recent = created_at;
+      submissions.set(user_id, record);
+    }
+  }
+  let saved;
+  try {
+    saved = await request('/rest/v1/drafts?select=user_id,updated_at,profiles!inner(id)' + filters);
+  } catch (error) {
+    if (error.code !== '42703') throw error;
+    saved = await request('/rest/v1/drafts?select=user_id,profiles!inner(id)' + filters);
+  }
+  return { submissions, drafts: new Map(saved.map(row => [row.user_id, row.updated_at])) };
+}
+
+function classroom(section, students) {
+  const details = section.closest('details');
+  if (!students.length) {
+    section.innerHTML = '<p>수업 현황을 보려면 승인된 학생이 필요해요.</p>';
+    return;
+  }
+  const options = catalog.map((problems, index) => '<optgroup label="' + escape(courses[index]) + '">' +
+    problems.map(({ source, title }, position) => '<option value="' + index + ':' + source + '">' +
+      (position + 1) + '. ' + escape(title) + '</option>').join('') + '</optgroup>').join('');
+  section.innerHTML = '<div class="teacher-filters"><label>수업 문제<select>' + options + '</select></label></div>' +
+    '<p class="hint">열어 둔 동안 제출과 초안 저장 현황이 자동으로 갱신돼요.</p>' +
+    '<p class="hint" data-class-feedback></p><div data-class-activity></div>';
+  const select = section.querySelector('select');
+  const activity = section.querySelector('[data-class-activity]');
+  const feedback = section.querySelector('[data-class-feedback]');
+  const clock = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'short', timeStyle: 'medium' });
+  const timestamp = value => Number.isFinite(Date.parse(value)) ? escape(clock.format(new Date(value))) : '–';
+  let timer;
+  let stopWatching;
+  let reconnect;
+  let queued = false;
+  let refreshing = false;
+  let revision = 0;
+
+  function schedule(delay = 15000) {
+    clearTimeout(timer);
+    if (section.isConnected && details.open) timer = setTimeout(refresh, delay);
+  }
+  async function refresh() {
+    if (!section.isConnected || !details.open || refreshing) return;
+    if (document.hidden) return schedule();
+    const current = revision;
+    refreshing = true;
+    try {
+      const { submissions, drafts } = await classroomActivity(select.value);
+      if (!section.isConnected || !details.open || current !== revision) return;
+      activity.innerHTML = '<div class="table-wrap"><table><thead><tr><th scope="col">학생 이름</th>' +
+        '<th scope="col">풀이 상태</th><th scope="col">마지막 제출</th><th scope="col">마지막 초안 저장</th>' +
+        '</tr></thead><tbody>' + students.map(({ id, name }) => {
+          const record = submissions.get(id);
+          const draftTime = drafts.get(id);
+          const draft = drafts.has(id) && !draftTime ? '저장됨' : timestamp(draftTime);
+          return '<tr><th scope="row">' + escape(name) + '</th><td>' + studentBadge(record?.solved, !!record) +
+            '</td><td>' + timestamp(record?.recent) + '</td><td>' + draft + '</td></tr>';
+        }).join('') + '</tbody></table></div>';
+      feedback.textContent = '최근 확인 ' + clock.format(new Date());
+    } catch {
+      if (section.isConnected && details.open && current === revision) {
+        feedback.textContent = '수업 현황을 불러오지 못했어요. 잠시 후 다시 확인해요.';
+      }
+    } finally {
+      refreshing = false;
+      schedule(current !== revision || queued ? 250 : 15000);
+      queued = false;
+    }
+  }
+  function connect(current) {
+    if (!supabaseUrl || current !== revision || !section.isConnected || !details.open) return;
+    function retry() {
+      clearTimeout(reconnect);
+      if (current === revision && section.isConnected && details.open) {
+        reconnect = setTimeout(() => connect(current), 60000);
+      }
+    }
+    try {
+      stopWatching = watchClassroom(select.value, () => {
+        if (current !== revision || !section.isConnected || !details.open) return;
+        if (refreshing) queued = true;
+        else schedule(250);
+      }, { url: supabaseUrl, publishableKey: supabasePublishableKey, accessToken, onDisconnect: retry });
+    } catch {
+      retry();
+    }
+  }
+  function stopLiveUpdates() {
+    clearTimeout(reconnect);
+    stopWatching?.();
+    stopWatching = undefined;
+  }
+  function reset() {
+    revision += 1;
+    clearTimeout(timer);
+    stopLiveUpdates();
+    queued = false;
+    activity.replaceChildren();
+    feedback.textContent = details.open ? '불러오는 중…' : '';
+    connect(revision);
+    if (!refreshing && details.open) void refresh();
+  }
+  select.addEventListener('change', reset);
+  details.addEventListener('toggle', reset);
+  disposeClassroom = () => {
+    clearTimeout(timer);
+    stopLiveUpdates();
+  };
+}
+
+function wrongRanking(wrong) {
+  const top = [...wrong].sort(([keyA, a], [keyB, b]) => b - a || keyA.localeCompare(keyB, 'en', { numeric: true })).slice(0, 10);
+  if (!top.length) return '<p>오답 제출이 없어요.</p>';
+  return '<div class="table-wrap"><table><thead><tr><th class="number" scope="col">순위</th>' +
+    '<th scope="col">과정</th><th scope="col">문제 제목</th><th class="number" scope="col">오답 제출</th></tr></thead><tbody>' +
+    top.map(([key, count], index) => '<tr><td class="number">' + (index + 1) + '</td><td>' +
+      escape(courses[Number(key.split(':')[0])]) + '</td><td>' + escape(problemTitle(key)) +
+      '</td><td class="number">' + count + '</td></tr>').join('') + '</tbody></table></div>';
+}
+
+async function teacher(section) {
   display('<section class="paper"><h1>학생 관리</h1><p role="status">불러오는 중…</p></section>');
   const panel = screen.firstElementChild;
   const [students, reports] = await Promise.all([
@@ -379,17 +677,42 @@ async function teacher() {
     request('/rest/v1/reports?select=submission_id,created_at,submissions(problem_key,verdict,profiles(name))&order=created_at.desc')
   ]);
   if (!panel.isConnected) return;
+  const progress = await teacherProgress(students).catch(() => null);
+  if (!panel.isConnected) return;
+  const progressCell = (student, index) => {
+    if (!progress || student.status !== 'approved') return '–';
+    const keys = progress.solved.get(student.id) ?? new Set();
+    const solved = catalog[index].filter(({ source }) => keys.has(index + ':' + source)).length;
+    return solved + ' / ' + catalog[index].length;
+  };
   panel.innerHTML = '<h1>학생 관리</h1><p role="status"></p><div class="table-wrap"><table><thead><tr>' +
-    '<th>학생 이름</th><th>학교</th><th>생일</th><th>상태</th><th>관리</th></tr></thead><tbody>' +
+    '<th scope="col">학생 이름</th><th scope="col">학교</th><th scope="col">생일</th><th scope="col">상태</th>' +
+    '<th class="number" scope="col">기초 진도</th><th class="number" scope="col">알고리즘 I 진도</th><th scope="col">관리</th></tr></thead><tbody>' +
     students.map(student => '<tr><td>' + escape(student.name) + '</td><td>' + escape(student.school) + '</td><td>' +
       escape(student.birthday) + '</td><td>' + ({ pending: '승인 대기', approved: '승인', withdrawn: '탈퇴' })[student.status] +
+      '</td><td class="number">' + progressCell(student, 0) + '</td><td class="number">' + progressCell(student, 1) +
       '</td><td><button class="key" data-student="' + student.id + '" data-next="' + (student.status === 'approved' ? 'withdrawn' : 'approved') +
       '">' + ({ pending: '승인', approved: '탈퇴', withdrawn: '복구' })[student.status] + '</button></td></tr>').join('') +
-    '</tbody></table></div><hr><h2>채점 이상 신고</h2>' +
+    '</tbody></table></div><hr><h2>오답 순위</h2><p>승인된 학생의 오답 제출이 많은 문제를 최대 10개 표시해요.</p>' +
+    (progress ? wrongRanking(progress.wrong) : '<p>진도와 오답 기록을 불러오지 못했어요. 페이지를 새로고침해 주세요.</p>') +
+    '<hr><details><summary>두 학생 비교</summary><div data-student-comparison></div></details>' +
+    '<hr><details><summary>수업 현황</summary><div data-classroom></div></details>' +
+    '<hr><h2>채점 이상 신고</h2>' +
     (reports.length ? '<ul>' + reports.map(report => '<li>' + escape(report.submissions?.profiles?.name) + ' · ' +
       escape(problemTitle(report.submissions?.problem_key)) + ' <button class="key" data-accept="' +
       report.submission_id + '">정답 처리</button></li>').join('') + '</ul>' : '<p>신고된 제출이 없어요.</p>');
-  for (const button of panel.querySelectorAll('button')) button.addEventListener('click', async () => {
+  const approved = students.filter(student => student.status === 'approved');
+  const comparisonPanel = panel.querySelector('[data-student-comparison]');
+  const classroomPanel = panel.querySelector('[data-classroom]');
+  compareStudents(comparisonPanel, approved, progress);
+  classroom(classroomPanel, approved);
+  const target = section === 'compare' ? comparisonPanel : section === 'class' ? classroomPanel : null;
+  if (target) {
+    const details = target.closest('details');
+    details.open = true;
+    requestAnimationFrame(() => details.scrollIntoView({ block: 'start' }));
+  }
+  for (const button of panel.querySelectorAll('[data-student], [data-accept]')) button.addEventListener('click', async () => {
     button.disabled = true;
     try {
       if (button.dataset.student) {
@@ -397,7 +720,7 @@ async function teacher() {
       } else {
         await request('/rest/v1/rpc/accept_report', { method: 'POST', body: { target: button.dataset.accept } });
       }
-      await teacher();
+      await teacher(section);
     } catch (error) {
       button.disabled = false;
       alertText(panel.querySelector('[role="status"]'), error.message);
@@ -441,7 +764,7 @@ async function route() {
     (view === 'course' && course === index ? ' aria-current="page"' : '') + '>' + title + '</a>').join('') +
     (user.role === 'teacher' ? '<a class="key" href="#teacher">학생 관리</a>' : '') +
     '<a href="#signout">로그아웃</a>';
-  if (view === 'teacher' && user.role === 'teacher') return teacher();
+  if (view === 'teacher' && user.role === 'teacher') return teacher(section);
   if (view === 'course' && course >= 0 && course < courses.length) {
     if (course !== 2 && number) return solve(course, Number(number));
     return list(course);

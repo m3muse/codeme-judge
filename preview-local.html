@@ -138,6 +138,19 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 14px/1.55 var(--mono
   textarea.code { min-height: 210px; }
   th,td { padding-inline: 7px; }
 }
+.case-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; font: 14px/1.5 var(--mono); }
+.case > details > summary, .case-head { display: flex; justify-content: space-between; gap: 10px; padding: 6px 10px; border-radius: 4px; background: #edf0eb; }
+.case > details > summary { cursor: pointer; }
+.case-name { font-weight: 700; }
+.case-detail { padding: 6px 10px 10px; }
+.case-detail p { margin: 6px 0 0; }
+.case[data-state="pending"], .case[data-state="skipped"] { color: var(--muted); }
+.case[data-state="running"] .case-state { animation: case-blink 0.8s steps(2) infinite; }
+.case[data-state="accepted"] .case-state { color: var(--deep); }
+.case:is([data-state="wrong"], [data-state="error"], [data-state="timeout"]) summary { background: #f6e3df; }
+.case:is([data-state="wrong"], [data-state="error"], [data-state="timeout"]) .case-state { color: var(--red); }
+@keyframes case-blink { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .case[data-state="running"] .case-state { animation: none; } }
 </style>
   
 </head>
@@ -265,6 +278,87 @@ const samples = [
     22: grammar('소수점 셋째 자리 이하가 정확히 반올림 중간값에 해당하지 않는 실수가 입력돼요.', '소수 둘째 자리까지 출력하세요. 필요하면 끝에 0을 채우세요.', 'print(f"{float(input()):.2f}")', '3.14159', '2', '0.126', '1.999', '-1.456', '0.001'),
     23: grammar('가장 가까운 정수가 하나로 정해지는 실수 한 개가 입력돼요.', '입력에 가장 가까운 정수를 출력하세요.', 'print(round(float(input())))', '3.7', '-3.7', '3.4', '0', '-0.25', '12.9'),
     24: grammar('0 이상인 실수 하나가 입력돼요.', '가장 가까운 정수를 출력하세요. 정확히 중간이면 큰 정수로 올리세요.', 'from decimal import Decimal, ROUND_HALF_UP\nprint(Decimal(input()).quantize(Decimal("1"), rounding=ROUND_HALF_UP))', '4.5', '5.5', '0.5', '1.49', '1.51', '0', '22.05', '10.0', '8.499', '8.501'),
+    25: grammar("0 이상 9999 이하인 정수가 입력돼요.", "숫자를 네 자리로 출력하세요. 비는 자리는 앞에 0을 채우세요.", "print(input().zfill(4))", "12", "0", "1234", "8", "9999"),
+    26: grammar("영문자로 된 단어가 한 줄에 입력돼요.", "대문자로 변환한 결과와 소문자로 변환한 결과를 한 줄씩 출력하세요.", "word = input()\nprint(word.upper())\nprint(word.lower())", "PyThOn", "a", "ABC", "xyz", "CodeME"),
+    27: grammar("문자열이 한 줄에 입력돼요.", "공백을 포함한 글자 수를 출력하세요.", "print(len(input()))", "hi there", "", "한글", "  a ", "12345"),
+    28: grammar("첫 줄에 문자열, 둘째 줄에 찾을 글자 하나가 입력돼요.", "찾을 글자가 나온 횟수를 출력하세요.", "text = input()\nprint(text.count(input()))", "banana\na", "hello\nz", "가가나\n가", "aaaa\na", "Aa\na"),
+    29: grammar("공백으로 구분된 0 이상인 정수 두 개가 입력돼요.", "두 값을 문자열로 비교한 결과와 정수로 비교한 결과를 한 줄씩 출력하세요. 각각 첫 값이 둘째 값보다 크면 True, 아니면 False예요.", "a, b = input().split()\nprint(a > b)\nprint(int(a) > int(b))", "9 12", "3 2", "10 9", "100 1", "2 2"),
+    30: grammar("한 줄에 정수들이 공백으로 구분되어 입력돼요.", "정수를 입력 순서대로 담은 파이썬 리스트 형태로 출력하세요.", "print(list(map(int, input().split())))", "1 -2 3", "0", "9 8 7", "8 8", "-10 2"),
+    31: grammar("정수가 하나 이상 공백으로 구분되어 입력돼요.", "최솟값과 최댓값을 공백으로 구분해 출력하세요.", "values = list(map(int, input().split()))\nprint(min(values), max(values))", "4 2 9", "5", "-2 -9 -1", "0 3 -1", "8 8"),
+    32: grammar("정수가 하나 이상 공백으로 구분되어 입력돼요.", "합과 산술 평균을 공백으로 구분해 출력하세요. 평균은 소수 둘째 자리까지 표시하세요.", "values = list(map(int, input().split()))\ntotal = sum(values)\nprint(total, f\"{total / len(values):.2f}\")", "1 2 4", "5", "-8 -2", "0 0 0", "10 10 11 12"),
+    33: grammar("정수들이 공백으로 구분되어 입력돼요.", "작은 수부터 큰 수 순서로 공백으로 구분해 출력하세요.", "print(*sorted(map(int, input().split())))", "9 2 4", "0", "3 1 3", "-1 -9 0", "10 2 1"),
+    34: grammar("정수들이 공백으로 구분되어 입력돼요.", "큰 수부터 작은 수 순서로 공백으로 구분해 출력하세요.", "print(*sorted(map(int, input().split()), reverse=True))", "9 2 4", "0", "3 1 3", "-1 -9 0", "10 2 1"),
+    35: grammar("단어들이 공백으로 구분되어 입력돼요.", "단어 순서를 뒤집어 공백으로 구분해 출력하세요.", "print(*reversed(input().split()))", "one two three", "한글", "red red blue", "x y", "0 3 -4"),
+    36: grammar("첫 줄에 정수 목록이 공백으로 구분되어 입력돼요. 둘째 줄에 추가할 정수가 입력돼요.", "추가할 정수를 목록 끝에 붙인 뒤 파이썬 리스트 형태로 출력하세요.", "values = list(map(int, input().split()))\nvalues.append(int(input()))\nprint(values)", "1 3\n5", "\n0", "2 2\n2", "10\n-3", "9 -1 6\n4"),
+    37: grammar("첫 줄에 정수 목록이 공백으로 구분되어 입력돼요. 둘째 줄에 목록에 들어 있는 정수 하나가 입력돼요.", "그 정수가 처음 나온 위치에서 하나만 지운 뒤 파이썬 리스트 형태로 출력하세요.", "values = list(map(int, input().split()))\nvalues.remove(int(input()))\nprint(values)", "1 2 1 3\n1", "0\n0", "2 3 4\n4", "-1 -2 -2\n-2", "9 8\n8"),
+    38: grammar("첫 줄에 정수 목록이 공백으로 구분되어 입력돼요. 둘째 줄에 목록에 들어 있는 정수 하나가 입력돼요.", "그 정수가 처음 나오는 위치를 0부터 세어 출력하세요.", "values = list(map(int, input().split()))\nprint(values.index(int(input())))", "1 2 1 3\n2", "0\n0", "2 3 4\n4", "-1 -2 -2\n-2", "9 8 7 6\n6"),
+    40: grammar("첫 줄에 단어 목록이 공백으로 구분되어 입력돼요. 둘째 줄에 찾을 단어가 입력돼요.", "찾을 단어가 목록에 있으면 True, 없으면 False를 출력하세요.", "words = input().split()\nprint(input() in words)", "red blue\nblue", "hi\ni", "one two\nthree", "A a\na", "\nx"),
+    41: grammar("첫 줄에 중복 없는 단어들이, 둘째 줄에 같은 개수의 정수들이 공백으로 구분되어 입력돼요.", "첫 줄의 단어를 키, 둘째 줄의 정수를 값으로 짝지어 입력 순서대로 딕셔너리 형태로 출력하세요.", "keys = input().split()\nvalues = map(int, input().split())\nprint(dict(zip(keys, values)))", "red blue\n3 7", "a\n0", "가 나 다\n-2 4 6", "up down\n10 0"),
+    42: grammar("첫 줄에 1 이상인 정수 n, 이어서 서로 다른 키와 정수 값이 공백으로 구분되어 n줄 입력돼요.", "입력 순서대로 키와 값을 담은 딕셔너리를 출력하세요.", "pairs = [input().split() for _ in range(int(input()))]\nprint({key: int(value) for key, value in pairs})", "2\ntea 3\nmilk 5", "1\nx 0", "3\n가 4\n나 -1\n다 2", "2\na 2\nA 6"),
+    43: grammar("첫 줄에 서로 다른 키와 정수가 key:value 형태로 공백을 사이에 두고 입력돼요. 둘째 줄에 첫 줄에 포함된 키 하나가 입력돼요.", "둘째 줄에 주어진 키의 값을 출력하세요.", "data = dict(token.split(\":\") for token in input().split())\nprint(data[input()])", "tea:5 milk:9\nmilk", "a:-3\na", "x:0 y:100\nx", "aa:6 a:8\na"),
+    44: grammar("첫 줄에 서로 다른 키와 정수가 key:value 형태로 공백을 사이에 두고 입력돼요. 둘째 줄에 찾을 키가 입력돼요.", "찾을 키가 있으면 값을 출력하고 없으면 0을 출력하세요.", "data = dict(token.split(\":\") for token in input().split())\nprint(data.get(input(), 0))", "tea:5 milk:9\nwater", "a:-3\na", "x:0 y:100\nx", "aa:6 a:8\na"),
+    45: grammar("서로 다른 키와 정수가 key:value 형태로 공백을 사이에 두고 입력돼요.", "키 목록과 정수 값 목록을 각각 한 줄씩, 입력 순서대로 공백으로 구분해 출력하세요.", "data = dict(token.split(\":\") for token in input().split())\nprint(*data.keys())\nprint(*data.values())", "a:2 b:1", "x:0", "가:-2 나:8", "yes:2 no:2"),
+    46: grammar("두 줄 각각에 정수 목록이 공백으로 구분되어 입력돼요.", "양쪽에 모두 있는 정수를 중복 없이 오름차순으로 출력하세요. 공통 값이 없으면 빈 줄을 출력하세요.", "left = set(map(int, input().split()))\nright = set(map(int, input().split()))\nprint(*sorted(left & right))", "3 2 2 1\n2 3 5", "9\n0", "0 -1 -1\n0 -1", "1 3\n3 1"),
+    47: grammar("정수 하나가 입력돼요.", "짝수이면 짝수, 홀수이면 홀수를 출력하세요.", "print(\"홀수\" if int(input()) % 2 else \"짝수\")", "6", "7", "0", "-3", "-4"),
+    48: grammar("정수 하나가 입력돼요.", "양수, 0, 음수 중 해당하는 값을 출력하세요.", "n = int(input())\nif n > 0:\n    print(\"양수\")\nelif n < 0:\n    print(\"음수\")\nelse:\n    print(0)", "2", "0", "-1", "99", "-60"),
+    49: grammar("정수 두 개가 공백으로 구분되어 입력돼요.", "두 값 중 큰 값을 출력하세요. 값이 같으면 그 값을 한 번 출력하세요. max는 사용하지 않는 연습이에요.", "a, b = map(int, input().split())\nprint(a if a > b else b)", "2 9", "8 1", "-1 -7", "0 0", "-9 0"),
+    50: grammar("0 이상 100 이하의 정수 점수가 입력돼요.", "90점 이상 A, 80점 이상 B, 70점 이상 C, 60점 이상 D, 그 밖에는 F를 출력하세요.", "score = int(input())\nfor threshold, grade in [(90,\"A\"), (80,\"B\"), (70,\"C\"), (60,\"D\"), (0,\"F\")]:\n    if score >= threshold:\n        print(grade)\n        break", "89", "100", "90", "80", "70", "60", "59", "0"),
+    51: grammar("1 이상인 연도가 입력돼요.", "400의 배수이거나 4의 배수이면서 100의 배수가 아니면 윤년으로 보고 1을 출력하세요. 그 밖에는 0을 출력하세요.", "year = int(input())\nprint(int(year % 400 == 0 or year % 4 == 0 and year % 100 != 0))", "2000", "1900", "2024", "2023", "2100", "2400"),
+    52: grammar("정수 세 개가 공백으로 구분되어 입력돼요.", "세 값 중 가장 큰 값을 출력하세요. if문으로 비교하는 연습이에요.", "a, b, c = map(int, input().split())\nif b > a:\n    a = b\nif c > a:\n    a = c\nprint(a)", "2 7 3", "9 0 -3", "-4 -2 -1", "5 5 3", "0 0 0"),
+    53: grammar("세 양의 정수가 공백으로 구분되어 입력돼요.", "세 길이로 넓이가 0보다 큰 삼각형을 만들 수 있으면 1, 없으면 0을 출력하세요.", "a, b, c = sorted(map(int, input().split()))\nprint(int(a + b > c))", "3 4 5", "2 3 5", "9 3 3", "4 4 4", "1 1 2"),
+    54: grammar("첫 줄에 기준 아이디와 비밀번호가, 둘째 줄에 입력한 아이디와 비밀번호가 공백으로 구분되어 입력돼요.", "두 항목이 각각 일치하면 성공, 그 밖에는 실패를 출력하세요.", "expected, entered = input().split(), input().split()\nprint(\"성공\" if expected == entered else \"실패\")", "user p123\nuser p123", "user p123\nUser p123", "guest 007\nguest 7", "a b\na c"),
+    55: grammar("한 줄에 정수 두 개와 연산자가 a 연산자 b 순서로 입력돼요. 연산자는 +, -, *, // 중 하나이고 //에서 b는 0이 아니에요.", "계산 결과를 정수로 출력하세요. //는 파이썬의 내림 나눗셈이에요.", "left, symbol, right = input().split()\na, b = int(left), int(right)\nif symbol == \"+\":\n    print(a + b)\nelif symbol == \"-\":\n    print(a - b)\nelif symbol == \"*\":\n    print(a * b)\nelse:\n    print(a // b)", "7 + 3", "2 - 9", "4 * 0", "-5 // 2", "11 // -3"),
+    56: grammar("첫 줄에 서로 다른 메뉴와 가격이 메뉴:가격 형태로 공백을 사이에 두고 입력돼요. 둘째 줄에 주문할 메뉴 하나가 입력돼요.", "메뉴가 있으면 가격을 출력하고, 없으면 없는 메뉴를 출력하세요.", "menu = dict(pair.split(\":\") for pair in input().split())\norder = input()\nprint(menu[order] if order in menu else \"없는 메뉴\")", "떡볶이:3500 김밥:2000\n김밥", "tea:500\ncoffee", "물:0 주스:1000\n물", "a:1 b:20\na"),
+    57: grammar("쉼표로 구분된 단어들이 한 줄에 입력돼요. 각 단어 앞뒤에 공백은 없어요.", "단어를 한 줄에 하나씩 출력하세요.", "print(*input().split(\",\"), sep=\"\\n\")", "red,green,blue", "one", "가,나", "x,x,x,x"),
+    58: grammar("http:// 또는 https://로 시작하는 URL이 입력돼요. 호스트의 마지막 부분은 영문자이며 포트나 인증 정보는 없어요.", "호스트에서 마지막 점 뒤의 글자를 출력하세요.", "from urllib.parse import urlsplit\nprint(urlsplit(input()).hostname.rsplit(\".\", 1)[-1])", "https://www.example.com/p?q=1", "http://school.org", "https://example.co.kr#tag", "https://example.NET?x=1"),
+    59: grammar("http:// 또는 https://로 시작하며 www. 다음에 호스트가 나오는 URL이 입력돼요. 포트나 인증 정보는 없어요.", "호스트에서 맨 앞의 www.를 빼고 출력하세요.", "from urllib.parse import urlsplit\nprint(urlsplit(input()).hostname.removeprefix(\"www.\"))", "https://www.example.com/path", "http://www.school.org", "https://www.example.co.kr#tag", "https://www.example.NET?x=1"),
+    60: grammar("@가 정확히 하나 들어 있는 이메일 형식 문자열이 입력돼요.", "@ 앞과 뒤를 한 줄씩 출력하세요.", "print(*input().split(\"@\"), sep=\"\\n\")", "guest@example.com", "x@a.net", "test+tag@school.org", "pilot@sub.example.kr"),
+    61: grammar("문자열이 한 줄에 입력돼요.", "문자열 양 끝의 공백 문자를 제거한 결과를 출력하세요. 중간 공백은 유지하세요.", "print(input().strip())", "  Hello Python  ", " no-trailing", "both sides\t", "\t한 글\t", "   "),
+    62: grammar("첫 줄에 문자열, 둘째 줄에 제거할 문자 하나가 입력돼요.", "양 끝에서 둘째 줄의 문자가 연속되는 동안 제거한 결과를 출력하세요.", "word = input()\nprint(word.strip(input()))", "***a*b***\n*", "__x\n_", "aaa\na", "abc\nx", "hello!!!\n!"),
+    63: grammar("쉼표로 구분된 단어들이 입력돼요. 각 단어 앞뒤에 공백이 있을 수 있어요.", "각 단어 앞뒤의 공백을 제거해 한 줄씩 출력하세요.", "print(*(word.strip() for word in input().split(\",\")), sep=\"\\n\")", " red, green ,blue ", " one ", "a b, c d", "가 , 나"),
+    64: grammar("공백으로 구분된 단어들이 입력돼요.", "단어 사이마다 하이픈 하나를 넣어 한 줄로 출력하세요.", "print(\"-\".join(input().split()))", "one two three", "alone", "  a   b ", "가 나 다"),
+    65: grammar("전화번호가 하이픈으로 구분된 세 묶음으로 입력돼요.", "하이픈을 빼고 숫자를 이어 출력하세요. 앞에 있는 0은 유지하세요.", "print(\"\".join(input().split(\"-\")))", "010-1234-5678", "02-789-0000", "010-0000-0100", "031-123-9080"),
+    66: grammar("문자열이 한 줄에 입력돼요.", "입력된 모든 글자 사이에 공백 하나씩 넣어 출력하세요.", "print(\" \".join(input()))", "Python", "가나다", "x", "a b", ""),
+    67: grammar("첫 줄에 문자열, 둘째 줄에 첫 줄에 등장하는 글자 하나가 입력돼요.", "그 글자가 처음 나온 위치를 0부터 세어 출력하세요.", "text = input()\nprint(text.find(input()))", "banana\na", "banana\nn", "한글한\n한", "xxZx\nZ", "ready\ny"),
+    68: grammar("첫 줄에 문자열, 둘째 줄에 찾을 글자 하나가 입력돼요.", "글자가 처음 나온 위치를 0부터 세어 출력하세요. 글자가 없으면 -1을 출력하세요.", "text = input()\nprint(text.find(input()))", "banana\nx", "banana\na", "가나다\n다", "a\na", "\ny"),
+    69: grammar("첫 줄에 문자열, 둘째 줄에 찾을 글자 하나가 입력돼요.", "글자가 두 번째로 나온 위치를 0부터 세어 출력하세요. 두 번 등장하지 않으면 -1을 출력하세요.", "text, char = input(), input()\nfirst = text.find(char)\nprint(text.find(char, first + 1) if first >= 0 else -1)", "banana\na", "aa\na", "bca\nc", "xyz\na", "가나가가\n가"),
+    70: grammar("문자열이 한 줄에 입력돼요.", "하이픈을 모두 제거한 문자열을 출력하세요.", "print(input().replace(\"-\", \"\"))", "hi-there-now", "--", "a", "010-0000-0001", "가-나"),
+    71: grammar("문자열이 한 줄에 입력돼요.", "소문자 a를 모두 대문자 A로 바꿔 출력하세요.", "print(input().replace(\"a\", \"A\"))", "banana", "bbb", "aA a", "alpha", "a"),
+    72: grammar("문자열이 한 줄에 입력돼요.", "첫 번째 소문자 a만 대문자 A로 바꿔 출력하세요. a가 없으면 그대로 출력하세요.", "print(input().replace(\"a\", \"A\", 1))", "banana", "aaa", "bbb", "aA a", "alpha"),
+    73: grammar("한글 단어 하나가 공백 없이 입력돼요.", "앞에 공백 두 개를 넣고 글자 사이에 공백 하나씩 넣어 출력하세요.", "print(\"  \" + \" \".join(input()))", "삼성전자", "수업", "한", "파이썬기초"),
+    74: grammar("영문자, 숫자, 공백 등 ASCII 문자로 이루어진 문자열이 입력돼요.", "비어 있지 않고 모든 글자가 0부터 9 사이의 숫자이면 True, 아니면 False를 출력하세요.", "print(input().isdigit())", "007", "2a", "-12", "0", "12 3", ""),
+    75: grammar("연습용 비밀번호 문자열이 입력돼요. 입력은 ASCII 문자로 이루어져 있어요.", "길이가 8자 이상이고 영문자와 숫자만 사용했다면 True, 아니면 False를 출력하세요.", "text = input()\nprint(len(text) >= 8 and text.isalnum())", "Code2026", "1234567", "test-123", "ABCDEFGH", "password123", ""),
+    76: grammar("첫 줄에 문장, 둘째 줄에 비어 있지 않은 금지어가 입력돼요.", "문장에 금지어가 연속해서 나오면 True, 아니면 False를 출력하세요. 대소문자를 구분해요.", "text = input()\nprint(input() in text)", "a quiet day\nquiet", "a quiet day\nQUiet", "가나다라\n나다", "ab ab\nba", "abc\nabc"),
+    77: grammar("파일명 하나가 입력돼요.", "파일명이 .jpg로 끝나면 True, 아니면 False를 출력하세요. 확장자의 대소문자는 구분하지 않아요.", "print(input().lower().endswith(\".jpg\"))", "photo.JPG", "jpg", "pic.jpeg", "img.jpg.exe", "수업.jpg"),
+    79: grammar("파일명 하나가 입력돼요.", "파일명의 맨 앞 네 글자가 2020, 2021, 2022 중 하나이면 True, 아니면 False를 출력하세요.", "print(input().startswith((\"2020\", \"2021\", \"2022\")))", "2020-fall.txt", "2019-file", "2022", "x2021.txt", "2023-photo", "20"),
+    80: grammar("올바른 날짜가 YYYY-MM-DD 형태로 입력돼요.", "연도, 월, 일을 각각 정수로 변환해 공백으로 구분해 출력하세요.", "year, month, day = map(int, input().split(\"-\"))\nprint(year, month, day)", "2026-04-09", "2000-02-29", "1999-12-31", "2020-01-01"),
+    81: grammar("생년월일 여섯 자리와 하이픈, 구분 숫자 한 자리로 된 연습용 문자열이 입력돼요. 구분 숫자는 1, 2, 3, 4 중 하나예요.", "생년월일을 YYYY-MM-DD로 출력하세요. 구분 숫자가 1 또는 2이면 1900년대, 3 또는 4이면 2000년대예요.", "date, group = input().split(\"-\")\ncentury = \"19\" if group in (\"1\", \"2\") else \"20\"\nprint(f\"{century}{date[:2]}-{date[2:4]}-{date[4:]}\")", "960407-2", "030506-3", "000101-4", "990101-1"),
+    82: grammar("올바른 24시간제 시각이 HH:MM:SS 형태로 입력돼요.", "자정부터 지난 전체 초를 출력하세요.", "h, m, s = map(int, input().split(\":\"))\nprint(h * 3600 + m * 60 + s)", "01:02:03", "00:00:00", "23:59:59", "00:01:00", "09:00:01"),
+    83: grammar("1 이상 100 이하인 정수 n이 입력돼요.", "1부터 n까지 정수를 한 줄에 하나씩 출력하세요.", "for value in range(1, int(input()) + 1):\n    print(value)", "5", "1", "2", "10", "20"),
+    84: grammar("0 이상 10000 이하인 정수 n이 입력돼요.", "1부터 n까지 정수를 모두 더해 출력하세요. n이 0이면 0을 출력하세요.", "print(sum(range(1, int(input()) + 1)))", "5", "0", "1", "100", "9999"),
+    85: grammar("한 줄에 정수가 하나씩 입력되고, 처음 나오는 0에서 입력을 마쳐요.", "0 앞까지 나온 정수의 합을 출력하세요.", "total = 0\nwhile True:\n    n = int(input())\n    if n == 0:\n        break\n    total += n\nprint(total)", "4\n-1\n8\n0", "0", "12\n0", "-2\n-5\n0", "-3\n3\n0"),
+    88: grammar("0 이상 100 이하인 정수 n이 입력돼요.", "2부터 n까지의 짝수를 오름차순으로 공백 하나씩 구분해 출력하세요. 조건에 맞는 수가 없으면 빈 줄을 출력하세요.", "print(*range(2, int(input()) + 1, 2))", "7", "0", "1", "2", "8"),
+    89: grammar("첫 줄에 양의 정수 n, 둘째 줄에 정수 n개가 공백을 사이에 두고 입력돼요.", "짝수만 모두 더해 출력하세요.", "n = int(input())\nvalues = map(int, input().split())\nprint(sum(value for value in values if value % 2 == 0))", "5\n1 2 3 4 5", "1\n-2", "3\n1 3 5", "3\n-2 0 4", "2\n0 0"),
+    90: grammar("첫 줄에 0 이상 100 이하인 정수 n이 입력돼요. 이어지는 n줄에는 정수가 하나씩 입력돼요.", "이어지는 n줄의 정수를 모두 더해 출력하세요.", "print(sum(int(input()) for _ in range(int(input()))))", "3\n2\n4\n5", "0", "1\n-4", "4\n2\n2\n2\n2", "2\n9\n-9"),
+    91: grammar("단어들이 공백으로 구분되어 입력돼요.", "단어마다 1부터 번호를 매겨 번호와 단어를 공백으로 구분해 한 줄씩 출력하세요.", "for index, word in enumerate(input().split(), 1):\n    print(index, word)", "red blue green", "one", "가 나", "x x x"),
+    92: grammar("1 이상 100 이하인 정수 n이 입력돼요.", "1부터 n까지 3의 배수를 제외하고 공백으로 구분해 출력하세요.", "kept = []\nfor value in range(1, int(input()) + 1):\n    if value % 3 == 0:\n        continue\n    kept.append(value)\nprint(*kept)", "9", "1", "3", "4", "20"),
+    93: grammar("0 이상 10000 이하인 정수 n이 입력돼요.", "1부터 차례로 더했을 때 합이 처음으로 n보다 커지는 마지막 수를 출력하세요.", "n = int(input())\ntotal = 0\nvalue = 0\nwhile True:\n    value += 1\n    total += value\n    if total > n:\n        break\nprint(value)", "10", "0", "1", "2", "9999"),
+    94: grammar("ASCII 문자로 이루어진 문자열이 입력돼요.", "대문자, 소문자, 숫자의 개수를 이 순서대로 공백으로 구분해 출력하세요.", "text = input()\nprint(sum(c.isupper() for c in text), sum(c.islower() for c in text), sum(c.isdigit() for c in text))", "Hi 2026!", "ABC", "abc", "123", "!?", ""),
+    95: grammar("ASCII 문자로 이루어진 문자열이 입력돼요.", "대소문자를 구분하지 않고 a, e, i, o, u에 해당하는 글자의 총개수를 출력하세요.", "print(sum(char in \"aeiou\" for char in input().lower()))", "Hello World", "AEIOU", "rhythm", "a A", ""),
+    96: grammar("0 이상 30 이하인 정수 n이 입력돼요.", "n의 팩토리얼을 출력하세요. 0의 팩토리얼은 1이에요.", "result = 1\nfor value in range(1, int(input()) + 1):\n    result *= value\nprint(result)", "5", "0", "1", "3", "12", "30"),
+    97: grammar("2 이상 9 이하인 정수 n이 입력돼요.", "n단의 곱셈을 1부터 9까지 한 줄씩 출력하세요. 각 줄의 형식은 n x i = 곱이에요.", "n = int(input())\nfor i in range(1, 10):\n    print(f\"{n} x {i} = {n * i}\")", "3", "2", "5", "8", "9"),
+    98: grammar("2 이상 9 이하인 정수 두 개가 공백을 사이에 두고 입력돼요. 첫 값이 둘째 값 이하예요.", "첫 값의 단부터 둘째 값의 단까지 차례로 출력하세요. 각 단의 곱셈은 1부터 9까지이며 줄마다 n x i = 곱 형식이에요.", "start, end = map(int, input().split())\nfor n in range(start, end + 1):\n    for i in range(1, 10):\n        print(f\"{n} x {i} = {n * i}\")", "3 4", "2 2", "9 9", "5 8", "2 9"),
+    118: grammar("1 이상 26 이하의 정수 n이 입력돼요.", "첫 줄에 A, 둘째 줄에 AB를 출력하는 방식으로, 마지막 줄에는 A부터 n번째 대문자까지 붙여 출력하세요.", "from string import ascii_uppercase\nfor i in range(1, int(input()) + 1):\n    print(ascii_uppercase[:i])", "4", "1", "2", "10", "26"),
+    119: grammar("1 이상 9 이하인 정수 n이 입력돼요.", "i번째 줄에 공백 n-i개를 출력한 뒤, 숫자 1부터 i까지 오름차순으로 붙여 출력하고 i-1부터 1까지 내림차순으로 붙여 출력하세요.", "n = int(input())\nfor i in range(1, n + 1):\n    left = \"\".join(map(str, range(1, i)))\n    print(\" \" * (n - i) + left + str(i) + left[::-1])", "4", "1", "2", "5", "9"),
+    120: grammar("1 이상 20 이하인 두 정수 r, c가 공백으로 구분되어 입력돼요.", "r행 c열에 #과 .을 번갈아 출력하세요. 왼쪽 위는 #이며, 같은 행의 글자 사이에는 공백을 넣지 마세요.", "rows, cols = map(int, input().split())\nfor row in range(rows):\n    print(\"\".join(\"#.\"[(row + col) % 2] for col in range(cols)))", "3 4", "1 1", "1 5", "4 1", "2 2"),
+    121: grammar("정수 하나가 입력돼요.", "정수의 절댓값을 출력하세요. abs 대신 조건문을 사용하는 연습이에요.", "def absolute(n):\n    return -n if n < 0 else n\nprint(absolute(int(input())))", "-5", "0", "3", "-100", "30"),
+    122: grammar("정수 하나가 입력돼요.", "짝수이면 True, 홀수이면 False를 출력하세요. is_even 함수를 만들어 연습해 보세요.", "def is_even(n):\n    return n % 2 == 0\nprint(is_even(int(input())))", "6", "5", "0", "-2", "-1"),
+    123: grammar("양의 정수 두 개가 공백으로 구분되어 입력돼요.", "두 수의 최대공약수를 출력하세요.", "def gcd(a, b):\n    while b:\n        a, b = b, a % b\n    return a\nprint(gcd(*map(int, input().split())))", "12 18", "8 15", "6 6", "2 24", "36 84"),
+    124: grammar("0 이상 10000 이하의 정수 n이 입력돼요.", "n이 소수이면 True, 아니면 False를 출력하세요.", "from math import isqrt\nn = int(input())\nprint(n >= 2 and all(n % d for d in range(2, isqrt(n) + 1)))", "7", "0", "1", "2", "49", "97", "9999"),
+    125: grammar("0 이상 500 이하인 정수 n이 입력돼요.", "n 이하의 소수를 오름차순으로 공백을 사이에 두고 출력하세요. 소수가 없으면 빈 줄을 출력하세요.", "from math import isqrt\nn = int(input())\nprint(*(x for x in range(2, n + 1) if all(x % d for d in range(2, isqrt(x) + 1))))", "15", "0", "1", "2", "49", "100"),
+    126: grammar("문자열이 한 줄에 입력돼요.", "앞에서부터 읽었을 때와 뒤에서부터 읽었을 때가 같으면 True, 다르면 False를 출력하세요. 대소문자와 공백을 모두 비교해요.", "text = input()\nprint(text == text[::-1])", "level", "Level", "가나다", "가나가", "a b a", ""),
+    127: grammar("정수가 하나 이상 공백으로 구분되어 입력돼요.", "평균을 소수 둘째 자리까지 출력하세요.", "def average(values):\n    return sum(values) / len(values)\nprint(f\"{average(list(map(int, input().split()))):.2f}\")", "1 2 4", "0", "-2 -6", "23", "1 2"),
+    128: grammar("영문 단어가 하나 이상 공백으로 구분되어 입력돼요.", "각 단어의 첫 글자를 대문자로, 그 밖의 글자를 소문자로 바꿔 공백으로 구분해 출력하세요.", "print(*(word.capitalize() for word in input().split()))", "hELLo woRLD", "a b c", "PYTHON", "  pyTHon   PROGRAMMING  ", "hello World"),
     86: { ...grammar('입력은 빈 줄 한 줄이에요.', '1부터 6 사이의 정수 하나를 무작위로 출력하세요.', 'import random\nprint(random.randint(1, 6))', ''), random: { minimum: 1, maximum: 6, count: 50, distinct: 4 } },
     87: { ...grammar('입력은 빈 줄 한 줄이에요.', '10부터 29 사이의 정수 하나를 무작위로 출력하세요.', 'import random\nprint(random.randint(10, 29))', ''), random: { minimum: 10, maximum: 29, count: 50, distinct: 10 } },
     99: grammar('1 이상 9 이하인 정수 n이 입력돼요.', "첫 줄에는 1을 n번, 둘째 줄에는 2를 n번 출력해요. 마지막 줄에는 n을 n번 출력하세요.", "n = int(input())\nfor row in range(1, n + 1):\n    print(str(row) * n)", '5', '1', '2', '4', '6', '9'),
@@ -300,6 +394,57 @@ const samples = [
     11: algorithm('리스트에 단어들이 담겨 있어요.', '각 단어의 글자 수를 원래 순서대로 공백 하나로 구분해 출력하세요.', 'print(*map(len, words))', {}, [{words:['We','are','the','world']}, {words:['Python','수업']}], {words:['a']}, {words:['one','two']}, {words:['abcd','x','yz']}, {words:['한','가나다']}, {words:['repeat','repeat']}, {words:['hello','MIX','ok']}),
     12: algorithm('한 잔의 가격이 price원인 음료를 budget원 안에서 최대한 많이 사요.', '살 수 있는 잔 수와 남은 금액을 공백 하나로 구분해 출력하세요.', 'print(*divmod(budget, price))', {price:5500}, [{budget:15000}, {budget:5500}], {budget:0}, {budget:5499}, {budget:5501}, {budget:11000}, {budget:20000}, {budget:100000}),
     20: algorithm('공격력이 5, 3, 1인 개미로 상대의 체력 hp만큼 정확히 공격하세요.', '필요한 개미의 최소 마릿수를 출력하세요.', 'leaders, rest = divmod(hp, general)\nguards, workers = divmod(rest, soldier)\nprint(leaders + guards + workers * worker)', {general:5,soldier:3,worker:1}, [{hp:23}, {hp:4}], {hp:1}, {hp:5}, {hp:8}, {hp:9}, {hp:24}, {hp:25}, {hp:0}, {hp:41}),
+    14: algorithm("text의 각 글자를 원래 순서대로 n번씩 반복해요. n은 1 이상이에요.", "변환한 문자열을 출력하세요.", "print(\"\".join(c * n for c in text))", {}, [{"text":"ab","n":3},{"text":"한글","n":2}], {"text":"x","n":1}, {"text":" a","n":4}, {"text":"ok","n":5}),
+    15: algorithm("정수 n은 0 이상이에요.", "정수의 제곱으로 나타낼 수 있으면 1, 아니면 2를 출력하세요.", "from math import isqrt\nprint(1 if isqrt(n) ** 2 == n else 2)", {}, [{"n":16},{"n":0}], {"n":17}, {"n":2}, {"n":10201}, {"n":9999}),
+    16: algorithm("text에서 한 글자인 target의 모든 등장 위치를 제거해요.", "남은 문자열을 출력하세요.", "print(text.replace(target, \"\"))", {}, [{"text":"banana","target":"a"},{"text":"aaa","target":"a"}], {"text":"Hello","target":"h"}, {"text":"가나가","target":"가"}, {"text":"text","target":"t"}),
+    17: algorithm("text는 영문 소문자로 이루어져 있어요. 모음 a, e, i, o, u를 모두 빼요.", "남은 문자열을 출력하세요.", "print(\"\".join(char for char in text if char not in \"aeiou\"))", {}, [{"text":"apple"},{"text":"aeiou"}], {"text":"rhythm"}, {"text":"education"}, {"text":"python"}),
+    18: algorithm("정수 리스트 values에서 target과 같은 값이 몇 개인지 세어요.", "등장 횟수를 출력하세요.", "print(values.count(target))", {}, [{"values":[1,2,2,3],"target":2},{"values":[],"target":1}], {"values":[-1,0,-1,-1],"target":-1}, {"values":[0],"target":0}, {"values":[3,4],"target":0}),
+    19: algorithm("values는 원소가 홀수 개 있는 정수 리스트예요. 정렬한 뒤 가운데 있는 값을 찾아요.", "가운데 값을 출력하세요.", "print(sorted(values)[len(values) // 2])", {}, [{"values":[9,1,4]},{"values":[5]}], {"values":[-1,8,-7,2,2]}, {"values":[9,1,1]}, {"values":[0,0,0]}),
+    21: algorithm("가로, 세로, 높이가 각각 dimensions의 세 값인 상자에 한 변이 side인 정육면체 주사위를 넣어요. 모든 모서리는 상자의 모서리와 평행해요.", "상자에 들어가는 주사위의 최대 개수를 출력하세요.", "from math import prod\nprint(prod(length // side for length in dimensions))", {}, [{"dimensions":[10,8,6],"side":3},{"dimensions":[2,2,2],"side":2}], {"dimensions":[1,10,10],"side":2}, {"dimensions":[7,9,10],"side":2}, {"dimensions":[9,8,7],"side":5}),
+    22: algorithm("text는 영문 소문자와 숫자로 이루어져 있어요. 모든 숫자 글자를 추출해 오름차순으로 정렬해요.", "정렬한 숫자를 공백으로 구분해 출력하세요. 숫자가 없으면 빈 줄을 출력하세요.", "print(*sorted(char for char in text if char.isdigit()))", {}, [{"text":"a3b1z3"},{"text":"onlyletters"}], {"text":"0001a"}, {"text":"z9q8p0"}, {"text":"886"}),
+    23: algorithm("values에는 정수가 최소 두 개 있어요. 서로 다른 두 위치의 값을 골라 곱해요.", "가능한 곱 중 가장 큰 값을 출력하세요.", "ordered = sorted(values)\nprint(max(ordered[0] * ordered[1], ordered[-1] * ordered[-2]))", {}, [{"values":[-9,-2,1,3]},{"values":[-2,3]}], {"values":[-8,-7,-1]}, {"values":[1,9,7]}, {"values":[-1,0,0]}),
+    24: algorithm("암호문 text의 첫 글자를 1번째로 세어요. 양의 정수 step의 배수 번째 글자만 골라요.", "고른 글자를 순서대로 이어서 출력하세요.", "print(text[step - 1::step])", {}, [{"text":"aHbIc!","step":2},{"text":"short","step":9}], {"text":"파이썬","step":1}, {"text":"abcdefghi","step":3}, {"text":"abcd","step":4}),
+    25: algorithm("양의 정수 n의 모든 양의 약수를 찾아요.", "약수를 오름차순으로 공백을 사이에 두고 출력하세요.", "print(*(d for d in range(1, n + 1) if n % d == 0))", {}, [{"n":12},{"n":1}], {"n":9}, {"n":97}, {"n":40}),
+    26: algorithm("values에는 정수가 하나 이상 있어요. 최댓값이 여러 번 나오면 처음 나온 위치를 사용해요.", "최댓값과 0부터 세는 위치를 공백으로 구분해 출력하세요.", "largest = max(values)\nprint(largest, values.index(largest))", {}, [{"values":[1,8,4]},{"values":[0]}], {"values":[-2,-1,-1]}, {"values":[7,6,8,8,0]}, {"values":[-5,-9]}),
+    27: algorithm("text는 영문자로 이루어져 있어요. 소문자로 통일하고 알파벳순으로 정렬해요.", "정렬한 글자를 붙여서 출력하세요.", "print(\"\".join(sorted(text.lower())))", {}, [{"text":"PyThOn"},{"text":"A"}], {"text":"cBaCbA"}, {"text":"HhH"}, {"text":"Zyx"}),
+    28: algorithm("양의 정수 n을 십진수로 읽을 때, 한 자리 정수 digit이 처음 나오는 위치를 찾아요. 가장 왼쪽은 1번째예요.", "처음 나온 위치를 출력하세요. digit이 없으면 -1을 출력하세요.", "index = str(n).find(str(digit))\nprint(index + 1 if index >= 0 else -1)", {}, [{"n":29183,"digit":9},{"n":123,"digit":8}], {"n":1010,"digit":0}, {"n":558,"digit":5}, {"n":8,"digit":8}),
+    29: algorithm("피자 한 판은 slices조각이에요. 양의 정수 people명이 각각 적어도 한 조각을 먹어요.", "주문할 피자 판 수의 최솟값을 출력하세요.", "print((people + slices - 1) // slices)", {}, [{"people":15,"slices":7},{"people":10,"slices":5}], {"people":1,"slices":10}, {"people":7,"slices":2}, {"people":100,"slices":9}),
+    30: algorithm("외계행성에서는 숫자 0부터 9까지를 각각 a부터 j까지의 문자로 써요. age는 0 이상인 정수예요.", "age를 외계행성 표기법으로 바꿔 출력하세요.", "print(\"\".join(chr(ord(\"a\") + int(char)) for char in str(age)))", {}, [{"age":23},{"age":0}], {"age":900}, {"age":42}, {"age":9876}),
+    31: algorithm("비어 있지 않은 리스트 values를 direction 방향으로 한 칸 회전해요. direction은 left 또는 right예요.", "회전한 값을 공백으로 구분해 출력하세요.", "print(*(values[1:] + values[:1] if direction == \"left\" else values[-1:] + values[:-1]))", {}, [{"values":[1,2,3],"direction":"left"},{"values":[4],"direction":"right"}], {"values":[0,1,2,3],"direction":"right"}, {"values":[-1,-2,-3],"direction":"left"}, {"values":[3,4,3],"direction":"right"}),
+    32: algorithm("양의 정수 n에 숫자 3, 6, 9가 몇 번 나오는지 세어요.", "박수 횟수를 출력하세요.", "print(sum(char in \"369\" for char in str(n)))", {}, [{"n":36939},{"n":100}], {"n":6}, {"n":333}, {"n":12093}),
+    33: algorithm("1부터 n까지의 정수 중 합성수의 개수를 세어요. 합성수는 1보다 크고 1과 자기 자신 외의 약수가 있는 수예요.", "합성수 개수를 출력하세요.", "from math import isqrt\nprint(sum(any(value % d == 0 for d in range(2, isqrt(value) + 1)) for value in range(2, n + 1)))", {}, [{"n":10},{"n":1}], {"n":4}, {"n":27}, {"n":100}),
+    34: algorithm("text에서 이미 나온 글자는 다시 출력하지 않아요. 대소문자를 구분해요.", "처음 나온 순서대로 글자를 이어서 출력하세요.", "print(\"\".join(dict.fromkeys(text)))", {}, [{"text":"banana"},{"text":"abc"}], {"text":"aaaa"}, {"text":"한글한자"}, {"text":"AaA"}),
+    35: algorithm("codes는 알파벳 소문자의 국제 모스 부호를 공백으로 구분한 문자열이에요. morse에는 a부터 z까지의 부호가 알파벳순으로 들어 있어요.", "부호를 해독한 소문자 문자열을 출력하세요.", "from string import ascii_lowercase\nlookup = dict(zip(morse, ascii_lowercase))\nprint(\"\".join(lookup[code] for code in codes.split()))", {"morse":[".-","-...","-.-.","-..",".","..-.","--.","....","..",".---","-.-",".-..","--","-.","---",".--.","--.-",".-.","...","-","..-","...-",".--","-..-","-.--","--.."]}, [{"codes":".... .."},{"codes":".-"}], {"codes":"... --- ..."}, {"codes":"-.-. --- -.. ."}, {"codes":"--.. -.--"}),
+    36: algorithm("정수 리스트 values를 열의 수가 cols인 표로 바꿔요. cols는 양수이고 values의 길이는 cols의 배수예요.", "한 행에 cols개씩, 값을 공백으로 구분해 출력하세요.", "for i in range(0, len(values), cols):\n    print(*values[i:i + cols])", {}, [{"values":[1,2,3,4,5,6],"cols":3},{"values":[0],"cols":1}], {"values":[1,2,3,4],"cols":2}, {"values":[0,-2,-1],"cols":1}, {"values":[9,8,7,6],"cols":4}),
+    37: algorithm("문자열 source의 모든 글자 순서를 바꿔 target을 만들 수 있는지 확인해요. 글자를 더하거나 뺄 수 없어요.", "만들 수 있으면 1, 아니면 0을 출력하세요.", "print(int(sorted(source) == sorted(target)))", {}, [{"source":"olleh","target":"hello"},{"source":"abc","target":"cab"}], {"source":"abaa","target":"abbb"}, {"source":"가나","target":"나가"}, {"source":"Aa","target":"aa"}),
+    38: algorithm("0 이상인 start부터 end까지의 정수를 십진수로 써요. 각 수에서 한 자리 정수 digit의 등장 횟수를 세어요.", "등장 횟수의 합을 출력하세요.", "print(sum(str(value).count(str(digit)) for value in range(start, end + 1)))", {}, [{"start":1,"end":13,"digit":1},{"start":0,"end":0,"digit":0}], {"start":10,"end":12,"digit":0}, {"start":99,"end":101,"digit":9}, {"start":22,"end":24,"digit":2}),
+    39: algorithm("text는 영문 소문자로 이루어져 있어요. 정확히 한 번 나온 글자를 모두 찾아요.", "찾은 글자를 알파벳순으로 이어서 출력하세요.", "from collections import Counter\nprint(\"\".join(sorted(char for char, count in Counter(text).items() if count == 1)))", {}, [{"text":"hello"},{"text":"aabb"}], {"text":"zyx"}, {"text":"banana"}, {"text":"all"}),
+    40: algorithm("text에는 영문자와 숫자가 들어 있어요. 이어진 숫자 묶음은 정수 하나로 읽어요.", "숨어 있는 정수의 합을 출력하세요. 숫자가 없으면 0을 출력하세요.", "import re\nprint(sum(map(int, re.findall(r\"[0-9]+\", text))))", {}, [{"text":"a12b003c9"},{"text":"letters"}], {"text":"0012"}, {"text":"3x4y5z"}, {"text":"a0b"}),
+    42: algorithm("서로 다른 응급도가 리스트 severity에 담겨 있어요. 가장 큰 값부터 차례대로 진료하며 첫 순위는 1이에요.", "입력 순서대로 환자의 진료 순위를 공백으로 구분해 출력하세요.", "rank = {value: i for i, value in enumerate(sorted(severity, reverse=True), 1)}\nprint(*(rank[value] for value in severity))", {}, [{"severity":[3,76,24]},{"severity":[12]}], {"severity":[1,2,3,4]}, {"severity":[9,1,7,3]}, {"severity":[90,80,70]}),
+    43: algorithm("n은 1 이상이에요. i!가 n 이하인 양의 정수 i 중 가장 큰 값을 찾아요.", "가장 큰 i를 출력하세요.", "i, product = 1, 1\nwhile product * (i + 1) <= n:\n    i += 1\n    product *= i\nprint(i)", {}, [{"n":120},{"n":1}], {"n":2}, {"n":25}, {"n":3628799}),
+    44: algorithm("비어 있지 않은 정수 리스트 values에서 target과 가장 가까운 수를 골라요. 거리가 같으면 더 작은 수를 골라요.", "고른 수를 출력하세요.", "print(min(values, key=lambda value: (abs(value - target), value)))", {}, [{"values":[3,10,28],"target":20},{"values":[8,4],"target":6}], {"values":[-3,0,3],"target":-2}, {"values":[30],"target":0}, {"values":[7,7,3],"target":7}),
+    45: algorithm("commands에는 정수 또는 Z가 공백을 사이에 두고 들어 있어요. 정수는 기록에 추가하고 Z를 읽으면 가장 최근 기록을 하나 지워요. Z가 나올 때 지울 기록이 있어요.", "남은 정수의 합을 출력하세요.", "record = []\nfor token in commands.split():\n    if token == \"Z\":\n        record.pop()\n    else:\n        record.append(int(token))\nprint(sum(record))", {}, [{"commands":"1 2 Z 3"},{"commands":"5 Z"}], {"commands":"10 20 Z Z -7"}, {"commands":"-8 4 Z 2 Z 11"}, {"commands":"42"}),
+    46: algorithm("문자열 text를 앞에서부터 length글자씩 잘라요. length는 양수이고 마지막 조각은 length보다 짧아도 돼요.", "조각을 한 줄에 하나씩 출력하세요.", "for i in range(0, len(text), length):\n    print(text[i:i + length])", {}, [{"text":"abcdefg","length":3},{"text":"hi","length":9}], {"text":"한글문자열","length":2}, {"text":"test","length":1}, {"text":"python","length":3}),
+    47: algorithm("2 이상인 정수 n의 서로 다른 소인수를 찾아요.", "소인수를 중복 없이 오름차순으로 공백을 사이에 두고 출력하세요.", "factor = 2\nfactors = []\nwhile factor * factor <= n:\n    if n % factor == 0:\n        factors.append(factor)\n        while n % factor == 0:\n            n //= factor\n    factor += 1\nif n > 1:\n    factors.append(n)\nprint(*factors)", {}, [{"n":12},{"n":17}], {"n":49}, {"n":30}, {"n":1024}, {"n":9991}),
+    48: algorithm("expression은 0 이상의 정수와 + 또는 -가 공백을 사이에 두고 번갈아 나오는 올바른 식이에요. 연산은 왼쪽부터 처리해요.", "계산 결과를 정수로 출력하세요.", "first, *parts = expression.split()\nresult = int(first)\nfor operator, value in zip(parts[::2], parts[1::2]):\n    result += int(value) if operator == \"+\" else -int(value)\nprint(result)", {}, [{"expression":"3 + 4 - 2"},{"expression":"7"}], {"expression":"0 - 10 + 3"}, {"expression":"100 - 0 - 1"}, {"expression":"2 + 3 + 4"}),
+    49: algorithm("left와 right는 0과 1로 이루어진 이진수 문자열이에요.", "두 값을 더한 뒤 접두사와 불필요한 앞자리 0 없이 이진수로 출력하세요.", "print(f\"{int(left, 2) + int(right, 2):b}\")", {}, [{"left":"10","right":"11"},{"left":"0","right":"00"}], {"left":"111","right":"1"}, {"left":"001","right":"001"}, {"left":"101010","right":"1101"}),
+    50: algorithm("words에는 zero부터 nine까지의 소문자 단어가 공백 없이 이어져 있어요. 변환한 첫 숫자가 0일 수도 있어요.", "영어 단어를 0부터 9까지의 숫자로 차례대로 바꾸고, 정수로 출력하세요.", "for index, word in enumerate(\"zero one two three four five six seven eight nine\".split()):\n    words = words.replace(word, str(index))\nprint(int(words))", {}, [{"words":"onetwothree"},{"words":"zerozero"}], {"words":"zerofourfive"}, {"words":"ninenineone"}, {"words":"eighttwoseven"}),
+    51: algorithm("서로 다른 구슬 n개 중에서 m개를 순서 없이 골라요. 0 ≤ m ≤ n이에요.", "고르는 경우의 수를 출력하세요.", "from math import comb\nprint(comb(n, m))", {}, [{"n":5,"m":2},{"n":4,"m":0}], {"n":30,"m":15}, {"n":3,"m":2}, {"n":10,"m":1}),
+    52: algorithm("캐릭터는 (0, 0)에서 시작해요. 홀수 크기인 width와 height로 정한 지도에서 moves의 up, down, left, right를 차례대로 적용해요. x는 0에서 좌우로 width를 2로 나눈 몫만큼, y는 0에서 위아래로 height를 2로 나눈 몫만큼 이동할 수 있어요. 지도 밖으로 나갈 이동은 무시하세요.", "최종 x와 y를 공백으로 구분해 출력하세요.", "x = y = 0\ndelta = {\"up\":(0,1), \"down\":(0,-1), \"left\":(-1,0), \"right\":(1,0)}\nfor move in moves:\n    dx, dy = delta[move]\n    if abs(x + dx) <= width // 2 and abs(y + dy) <= height // 2:\n        x, y = x + dx, y + dy\nprint(x, y)", {}, [{"width":5,"height":5,"moves":["left","up","right","up","up"]},{"width":1,"height":1,"moves":["right","up"]}], {"width":3,"height":7,"moves":["left","left","down"]}, {"width":9,"height":3,"moves":["up","up","right","right"]}, {"width":3,"height":3,"moves":["down"]}),
+    53: algorithm("letters에는 중복 없는 글자들이 들어 있고 dictionary에는 단어들이 들어 있어요. letters에 든 글자를 각각 정확히 한 번 써서 사전 단어를 만들어요.", "만들 수 있는 사전 단어가 하나라도 있으면 1, 없으면 2를 출력하세요.", "required = sorted(letters)\nprint(1 if any(sorted(word) == required for word in dictionary) else 2)", {}, [{"letters":["a","b","c"],"dictionary":["bad","cab"]},{"letters":["x","y"],"dictionary":["xy"]}], {"letters":["x","y"],"dictionary":["yy","yxz"]}, {"letters":["a","b"],"dictionary":["aab","abx"]}, {"letters":["가","나"],"dictionary":["다라"]}),
+    54: algorithm("members에는 서로 다른 아이디와 비밀번호가 쌍으로 들어 있어요. 입력한 아이디는 username, 입력한 비밀번호는 password예요.", "아이디와 비밀번호가 일치하면 login, 아이디만 있으면 wrong pw, 아이디가 없으면 fail을 출력하세요.", "users = dict(members)\nif username not in users:\n    print(\"fail\")\nelif users[username] != password:\n    print(\"wrong pw\")\nelse:\n    print(\"login\")", {}, [{"members":[["sam","007"]],"username":"sam","password":"007"},{"members":[["kim","blue"]],"username":"kim","password":"x"}], {"members":[["lee","a"]],"username":"kim","password":"a"}, {"members":[],"username":"x","password":"a"}, {"members":[["x","1"],["y","2"]],"username":"y","password":"2"}),
+    55: algorithm("좌표축과 변이 평행한 직사각형의 서로 다른 꼭짓점 네 개가 points에 들어 있어요. 순서는 정해져 있지 않아요.", "직사각형 넓이를 출력하세요.", "xs, ys = zip(*points)\nprint((max(xs) - min(xs)) * (max(ys) - min(ys)))", {}, [{"points":[[0,0],[3,2],[0,2],[3,0]]},{"points":[[-1,-1],[1,1],[-1,1],[1,-1]]}], {"points":[[5,5],[5,6],[6,6],[6,5]]}, {"points":[[-9,4],[1,-2],[1,4],[-9,-2]]}, {"points":[[0,0],[6,0],[0,4],[6,4]]}),
+    56: algorithm("scores에는 학생별 점수 두 개가 들어 있어요. 두 점수의 평균이 높은 학생이 앞서며 같은 평균은 같은 등수예요. 등수는 자기보다 평균이 높은 학생 수에 1을 더한 값이에요.", "입력 순서대로 등수를 공백으로 구분해 출력하세요.", "totals = list(map(sum, scores))\nprint(*(sorted(totals, reverse=True).index(total) + 1 for total in totals))", {}, [{"scores":[[80,70],[90,80],[70,80]]},{"scores":[[0,0],[5,5]]}], {"scores":[[90,70],[100,60],[5,6]]}, {"scores":[[7,9]]}, {"scores":[[0,0],[3,1],[1,3],[8,4]]}),
+    57: algorithm("3의 배수이거나 십진수 표기에 3이 들어 있으면 그 수를 건너뛰어요. 남는 양의 정수들을 작은 순서로 나열해요. n은 양수예요.", "나열한 수 중 n번째 값을 출력하세요.", "number = 0\nfor _ in range(n):\n    number += 1\n    while number % 3 == 0 or \"3\" in str(number):\n        number += 1\nprint(number)", {}, [{"n":10},{"n":1}], {"n":15}, {"n":25}, {"n":100}),
+    58: algorithm("비어 있지 않고 길이가 같은 source와 target이 주어져요. 한 번 밀면 문자열의 마지막 글자가 맨 앞으로 이동해요.", "source를 target으로 만드는 최소 이동 횟수를 출력하세요. 불가능하면 -1을 출력하세요.", "print((target + target).find(source))", {}, [{"source":"hello","target":"ohell"},{"source":"abc","target":"acb"}], {"source":"abab","target":"baba"}, {"source":"xyzw","target":"zwxy"}, {"source":"same","target":"same"}),
+    59: algorithm("양의 정수 numerator와 denominator의 분수가 유한소수인지 판별해요. 기약분수의 분모에 2와 5 외의 소인수가 없으면 유한소수예요.", "유한소수라면 1, 아니면 2를 출력하세요.", "from math import gcd\nvalue = denominator // gcd(numerator, denominator)\nfor prime in (2, 5):\n    while value % prime == 0:\n        value //= prime\nprint(1 if value == 1 else 2)", {}, [{"numerator":1,"denominator":8},{"numerator":3,"denominator":15}], {"numerator":1,"denominator":3}, {"numerator":10,"denominator":21}, {"numerator":11,"denominator":25}),
+    60: algorithm("정수 리스트 values를 pivot과의 거리가 작은 순으로 정렬해요. 거리가 같으면 큰 값을 앞에 놓아요.", "정렬한 값을 공백을 사이에 두고 출력하세요.", "print(*sorted(values, key=lambda value: (abs(value - pivot), -value)))", {}, [{"values":[1,2,3,4,5,6],"pivot":4},{"values":[1],"pivot":0}], {"values":[-3,3,-2,2,0],"pivot":0}, {"values":[11,9,9,8],"pivot":10}, {"values":[-8,-6,-3],"pivot":-5}),
+    61: algorithm("expression은 x항과 0 이상의 상수를 +로 더하는 식이에요. 계수가 1이면 x라고 써요. x항의 계수와 상수를 각각 합쳐요.", "x항을 먼저, 상수항을 나중에 쓰고 두 항이 모두 있으면 공백을 넣은 +로 연결하세요. 0인 항은 생략하되 둘 다 0이면 0을 출력하세요.", "coefficient = constant = 0\nfor term in expression.replace(\" \", \"\").split(\"+\"):\n    if term.endswith(\"x\"):\n        coefficient += int(term[:-1] or \"1\")\n    else:\n        constant += int(term)\nparts = []\nif coefficient:\n    parts.append(\"x\" if coefficient == 1 else f\"{coefficient}x\")\nif constant:\n    parts.append(str(constant))\nprint(\" + \".join(parts) or \"0\")", {}, [{"expression":"3x + 7 + x"},{"expression":"x + 0"}], {"expression":"0 + 0"}, {"expression":"2 + 3 + 8"}, {"expression":"x + x"}, {"expression":"12x+1+10x"}),
+    62: algorithm("비어 있지 않은 정수 리스트 values에서 가장 자주 나온 수를 찾아요.", "최빈값이 하나이면 그 수를 출력하고, 둘 이상이면 -1을 출력하세요.", "from collections import Counter\nmost = Counter(values).most_common(2)\nprint(-1 if len(most) > 1 and most[0][1] == most[1][1] else most[0][0])", {}, [{"values":[1,2,3,3]},{"values":[1,2,2,1]}], {"values":[7]}, {"values":[-5,-5,0,0,0]}, {"values":[8,8,9,9,9,10]}),
+    63: algorithm("quizzes에는 a + b = c 또는 a - b = c 형식의 식이 들어 있어요. 각 토큰은 공백으로 구분되며 정수는 음수일 수 있어요.", "올바른 식은 O, 틀린 식은 X를 원래 순서대로 공백으로 구분해 출력하세요.", "marks = []\nfor quiz in quizzes:\n    left, op, right, _, expected = quiz.split()\n    value = int(left) + int(right) if op == \"+\" else int(left) - int(right)\n    marks.append(\"O\" if value == int(expected) else \"X\")\nprint(*marks)", {}, [{"quizzes":["3 - 4 = -1","5 + 6 = 12"]},{"quizzes":["0 + 0 = 0"]}], {"quizzes":["-2 - -2 = 0","0 - 3 = 3","6 + -2 = 4"]}, {"quizzes":["-1 + 4 = 3","-4 + -2 = -6"]}, {"quizzes":["5 - 1 = 6"]}),
+    64: algorithm("sequence에는 세 개 이상의 정수가 들어 있어요. 일정한 차이를 더하는 등차수열이거나, 일정한 정수 비율을 곱하는 등비수열이에요. 등비수열에서 첫 항이 0이 아닌 경우만 주어져요.", "수열의 다음 항을 출력하세요.", "difference = sequence[1] - sequence[0]\nif all(b - a == difference for a, b in zip(sequence, sequence[1:])):\n    print(sequence[-1] + difference)\nelse:\n    print(sequence[-1] * (sequence[1] // sequence[0]))", {}, [{"sequence":[1,3,5,7]},{"sequence":[2,6,18]}], {"sequence":[9,6,3,0]}, {"sequence":[5,0,0]}, {"sequence":[2,-4,8,-16]}, {"sequence":[0,0,0]}),
+    65: algorithm("연속한 정수 count개의 합이 total이에요. count는 양수이며 조건을 만족하는 수열이 있어요.", "연속한 정수를 작은 순서로 공백을 사이에 두고 출력하세요.", "start = (total - count * (count - 1) // 2) // count\nprint(*range(start, start + count))", {}, [{"count":3,"total":12},{"count":1,"total":0}], {"count":4,"total":2}, {"count":5,"total":-15}, {"count":6,"total":27}),
+    66: algorithm("정사각형 board의 1은 지뢰, 0은 빈 칸이에요. 지뢰가 있는 칸과 가로·세로·대각선으로 닿는 칸을 위험 칸으로 봐요.", "보드 안에서 위험하지 않은 칸의 수를 출력하세요.", "size = len(board)\nrisk = set()\nfor row in range(size):\n    for col in range(size):\n        if board[row][col]:\n            for r in range(max(0, row - 1), min(size, row + 2)):\n                for c in range(max(0, col - 1), min(size, col + 2)):\n                    risk.add((r, c))\nprint(size * size - len(risk))", {}, [{"board":[[1,0,0],[0,0,0],[0,0,0]]},{"board":[[0]]}], {"board":[[1]]}, {"board":[[0,0,0],[0,1,0],[0,0,0]]}, {"board":[[0,0,0,0],[0,1,0,0],[0,0,0,1],[0,0,0,0]]}),
   }
 ];
 
@@ -342,16 +487,28 @@ async function execute(code, test) {
   return requestWorker({ ...test, code }, 3000, 'timeout');
 }
 
-async function grade(problem, code, submit) {
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+// 제출이면 틀려도 모든 케이스를 돌리고 케이스별 결과를 cases에 담는다. 시간 초과 뒤 남은 케이스는 skipped.
+async function grade(problem, code, submit, onProgress = () => {}, pace = 0) {
   const random = problem.random;
   const cases = submit
     ? (random ? Array(random.count).fill(problem.cases[0]) : problem.cases)
     : problem.cases.slice(0, problem.examples ?? 1);
   const count = cases.length;
   const values = new Set();
-  let last;
+  const results = [];
   try {
+    onProgress({ phase: 'ready', count });
     for (const [index, test] of cases.entries()) {
+      if (results.some(result => result.status === 'timeout')) {
+        const result = { test, index, status: 'skipped', output: '' };
+        results.push(result);
+        onProgress({ phase: 'case', count, current: index + 1, result });
+        continue;
+      }
+      onProgress({ phase: 'testing', count, current: index + 1 });
+      if (pace) await sleep(pace);
       let expected;
       if (random) {
         expected = random.minimum + '~' + random.maximum + ' 사이의 정수';
@@ -361,18 +518,24 @@ async function grade(problem, code, submit) {
         expected = normalize(reference.output);
       }
       const actual = await execute(code, test);
-      last = { ...actual, test, expected, output: normalize(actual.output ?? ''), passed: index, count };
-      if (actual.status) return last;
-      if (actual.error) return { ...last, status: 'error' };
-      const value = Number(last.output);
-      const validRandom = /^-?\d+$/.test(last.output) && value >= random?.minimum && value <= random?.maximum;
-      if (random ? !validRandom : last.output !== expected) return { ...last, status: 'wrong' };
-      values.add(value);
+      if (actual.status === 'system') return { status: 'system' };
+      const output = normalize(actual.output ?? '');
+      const value = Number(output);
+      const validRandom = /^-?\d+$/.test(output) && value >= random?.minimum && value <= random?.maximum;
+      const status = actual.status ?? (actual.error ? 'error' : (random ? !validRandom : output !== expected) ? 'wrong' : 'accepted');
+      if (status === 'accepted') values.add(value);
+      const result = { ...actual, test, index, expected, output, status };
+      results.push(result);
+      onProgress({ phase: 'case', count, current: index + 1, result });
     }
+    const passed = results.filter(result => result.status === 'accepted').length;
+    const summary = { cases: results, passed, count };
+    const failed = results.find(result => result.status !== 'accepted');
+    if (failed) return { ...failed, ...summary };
     if (submit && random && values.size < random.distinct) {
-      return { ...last, status: 'wrong', error: '출력된 숫자의 종류가 너무 적어요.' };
+      return { ...results.at(-1), ...summary, status: 'wrong', error: '출력된 숫자의 종류가 너무 적어요.' };
     }
-    return { ...last, passed: count, status: 'accepted' };
+    return { ...results.at(-1), ...summary, status: 'accepted' };
   } finally {
     reset();
   }
@@ -1216,11 +1379,221 @@ async function loadFile(name) { return name === 'catalog.json' ? [
   "0:24": [
     "5"
   ],
+  "0:25": [
+    "0012"
+  ],
+  "0:26": [
+    "PYTHON\npython"
+  ],
+  "0:27": [
+    "8"
+  ],
+  "0:28": [
+    "3"
+  ],
+  "0:29": [
+    "True\nFalse"
+  ],
+  "0:30": [
+    "[1, -2, 3]"
+  ],
+  "0:31": [
+    "2 9"
+  ],
+  "0:32": [
+    "7 2.33"
+  ],
+  "0:33": [
+    "2 4 9"
+  ],
+  "0:34": [
+    "9 4 2"
+  ],
+  "0:35": [
+    "three two one"
+  ],
+  "0:36": [
+    "[1, 3, 5]"
+  ],
+  "0:37": [
+    "[2, 1, 3]"
+  ],
+  "0:38": [
+    "1"
+  ],
+  "0:40": [
+    "True"
+  ],
+  "0:41": [
+    "{'red': 3, 'blue': 7}"
+  ],
+  "0:42": [
+    "{'tea': 3, 'milk': 5}"
+  ],
+  "0:43": [
+    "9"
+  ],
+  "0:44": [
+    "0"
+  ],
+  "0:45": [
+    "a b\n2 1"
+  ],
+  "0:46": [
+    "2 3"
+  ],
+  "0:47": [
+    "짝수"
+  ],
+  "0:48": [
+    "양수"
+  ],
+  "0:49": [
+    "9"
+  ],
+  "0:50": [
+    "B"
+  ],
+  "0:51": [
+    "1"
+  ],
+  "0:52": [
+    "7"
+  ],
+  "0:53": [
+    "1"
+  ],
+  "0:54": [
+    "성공"
+  ],
+  "0:55": [
+    "10"
+  ],
+  "0:56": [
+    "2000"
+  ],
+  "0:57": [
+    "red\ngreen\nblue"
+  ],
+  "0:58": [
+    "com"
+  ],
+  "0:59": [
+    "example.com"
+  ],
+  "0:60": [
+    "guest\nexample.com"
+  ],
+  "0:61": [
+    "Hello Python"
+  ],
+  "0:62": [
+    "a*b"
+  ],
+  "0:63": [
+    "red\ngreen\nblue"
+  ],
+  "0:64": [
+    "one-two-three"
+  ],
+  "0:65": [
+    "01012345678"
+  ],
+  "0:66": [
+    "P y t h o n"
+  ],
+  "0:67": [
+    "1"
+  ],
+  "0:68": [
+    "-1"
+  ],
+  "0:69": [
+    "3"
+  ],
+  "0:70": [
+    "hitherenow"
+  ],
+  "0:71": [
+    "bAnAnA"
+  ],
+  "0:72": [
+    "bAnana"
+  ],
+  "0:73": [
+    "  삼 성 전 자"
+  ],
+  "0:74": [
+    "True"
+  ],
+  "0:75": [
+    "True"
+  ],
+  "0:76": [
+    "True"
+  ],
+  "0:77": [
+    "True"
+  ],
+  "0:79": [
+    "True"
+  ],
+  "0:80": [
+    "2026 4 9"
+  ],
+  "0:81": [
+    "1996-04-07"
+  ],
+  "0:82": [
+    "3723"
+  ],
+  "0:83": [
+    "1\n2\n3\n4\n5"
+  ],
+  "0:84": [
+    "15"
+  ],
+  "0:85": [
+    "11"
+  ],
   "0:86": [
     "1~6 사이의 무작위 정수"
   ],
   "0:87": [
     "10~29 사이의 무작위 정수"
+  ],
+  "0:88": [
+    "2 4 6"
+  ],
+  "0:89": [
+    "6"
+  ],
+  "0:90": [
+    "11"
+  ],
+  "0:91": [
+    "1 red\n2 blue\n3 green"
+  ],
+  "0:92": [
+    "1 2 4 5 7 8"
+  ],
+  "0:93": [
+    "5"
+  ],
+  "0:94": [
+    "1 1 4"
+  ],
+  "0:95": [
+    "3"
+  ],
+  "0:96": [
+    "120"
+  ],
+  "0:97": [
+    "3 x 1 = 3\n3 x 2 = 6\n3 x 3 = 9\n3 x 4 = 12\n3 x 5 = 15\n3 x 6 = 18\n3 x 7 = 21\n3 x 8 = 24\n3 x 9 = 27"
+  ],
+  "0:98": [
+    "3 x 1 = 3\n3 x 2 = 6\n3 x 3 = 9\n3 x 4 = 12\n3 x 5 = 15\n3 x 6 = 18\n3 x 7 = 21\n3 x 8 = 24\n3 x 9 = 27\n4 x 1 = 4\n4 x 2 = 8\n4 x 3 = 12\n4 x 4 = 16\n4 x 5 = 20\n4 x 6 = 24\n4 x 7 = 28\n4 x 8 = 32\n4 x 9 = 36"
   ],
   "0:99": [
     "11111\n22222\n33333\n44444\n55555"
@@ -1276,6 +1649,39 @@ async function loadFile(name) { return name === 'catalog.json' ? [
   "0:117": [
     "*\n**\n* *\n*  *\n*****"
   ],
+  "0:118": [
+    "A\nAB\nABC\nABCD"
+  ],
+  "0:119": [
+    "   1\n  121\n 12321\n1234321"
+  ],
+  "0:120": [
+    "#.#.\n.#.#\n#.#."
+  ],
+  "0:121": [
+    "5"
+  ],
+  "0:122": [
+    "True"
+  ],
+  "0:123": [
+    "6"
+  ],
+  "0:124": [
+    "True"
+  ],
+  "0:125": [
+    "2 3 5 7 11 13"
+  ],
+  "0:126": [
+    "True"
+  ],
+  "0:127": [
+    "2.33"
+  ],
+  "0:128": [
+    "Hello World"
+  ],
   "1:1": [
     "124000",
     "348000"
@@ -1318,15 +1724,219 @@ async function loadFile(name) { return name === 'catalog.json' ? [
   ],
   "1:11": [
     "2 3 3 5",
-    "6 4"
+    "6 2"
   ],
   "1:12": [
     "2 4000",
     "1 0"
   ],
+  "1:14": [
+    "aaabbb",
+    "한한글글"
+  ],
+  "1:15": [
+    "1",
+    "1"
+  ],
+  "1:16": [
+    "bnn",
+    ""
+  ],
+  "1:17": [
+    "ppl",
+    ""
+  ],
+  "1:18": [
+    "2",
+    "0"
+  ],
+  "1:19": [
+    "4",
+    "5"
+  ],
   "1:20": [
     "5",
     "2"
+  ],
+  "1:21": [
+    "12",
+    "1"
+  ],
+  "1:22": [
+    "1 3 3",
+    ""
+  ],
+  "1:23": [
+    "18",
+    "-6"
+  ],
+  "1:24": [
+    "HI!",
+    ""
+  ],
+  "1:25": [
+    "1 2 3 4 6 12",
+    "1"
+  ],
+  "1:26": [
+    "8 1",
+    "0 0"
+  ],
+  "1:27": [
+    "hnopty",
+    "a"
+  ],
+  "1:28": [
+    "2",
+    "-1"
+  ],
+  "1:29": [
+    "3",
+    "2"
+  ],
+  "1:30": [
+    "cd",
+    "a"
+  ],
+  "1:31": [
+    "2 3 1",
+    "4"
+  ],
+  "1:32": [
+    "5",
+    "0"
+  ],
+  "1:33": [
+    "5",
+    "0"
+  ],
+  "1:34": [
+    "ban",
+    "abc"
+  ],
+  "1:35": [
+    "hi",
+    "a"
+  ],
+  "1:36": [
+    "1 2 3\n4 5 6",
+    "0"
+  ],
+  "1:37": [
+    "1",
+    "1"
+  ],
+  "1:38": [
+    "6",
+    "1"
+  ],
+  "1:39": [
+    "eho",
+    ""
+  ],
+  "1:40": [
+    "24",
+    "0"
+  ],
+  "1:42": [
+    "3 1 2",
+    "1"
+  ],
+  "1:43": [
+    "5",
+    "1"
+  ],
+  "1:44": [
+    "28",
+    "4"
+  ],
+  "1:45": [
+    "4",
+    "0"
+  ],
+  "1:46": [
+    "abc\ndef\ng",
+    "hi"
+  ],
+  "1:47": [
+    "2 3",
+    "17"
+  ],
+  "1:48": [
+    "5",
+    "7"
+  ],
+  "1:49": [
+    "101",
+    "0"
+  ],
+  "1:50": [
+    "123",
+    "0"
+  ],
+  "1:51": [
+    "10",
+    "1"
+  ],
+  "1:52": [
+    "0 2",
+    "0 0"
+  ],
+  "1:53": [
+    "1",
+    "1"
+  ],
+  "1:54": [
+    "login",
+    "wrong pw"
+  ],
+  "1:55": [
+    "6",
+    "4"
+  ],
+  "1:56": [
+    "2 1 2",
+    "2 1"
+  ],
+  "1:57": [
+    "16",
+    "1"
+  ],
+  "1:58": [
+    "1",
+    "-1"
+  ],
+  "1:59": [
+    "1",
+    "1"
+  ],
+  "1:60": [
+    "4 5 3 6 2 1",
+    "1"
+  ],
+  "1:61": [
+    "4x + 7",
+    "x"
+  ],
+  "1:62": [
+    "3",
+    "-1"
+  ],
+  "1:63": [
+    "O X",
+    "O"
+  ],
+  "1:64": [
+    "9",
+    "54"
+  ],
+  "1:65": [
+    "3 4 5",
+    "0"
+  ],
+  "1:66": [
+    "5",
+    "1"
   ]
 }
 ; }
@@ -1470,6 +2080,44 @@ function list(course) {
 const compare = (left, right, first, second) => '<div class="compare"><div><strong>' + left + '</strong><pre>' +
   escape(first) + '</pre></div><div><strong>' + right + '</strong><pre>' + escape(second) + '</pre></div></div>';
 
+const caseLabels = { pending: '대기', running: '… 채점 중', accepted: '✓ 통과', wrong: '✗ 틀림', error: '✗ 실행 에러',
+  timeout: '⏱ 시간 초과', skipped: '– 건너뜀' };
+
+function caseRow(name, state, body = '', open = false) {
+  const head = '<span class="case-name">' + name + '</span><span class="case-state">' + caseLabels[state] + '</span>';
+  return '<li class="case" data-state="' + state + '">' + (body
+    ? '<details' + (open ? ' open' : '') + '><summary>' + head + '</summary><div class="case-detail">' + body + '</div></details>'
+    : '<div class="case-head">' + head + '</div>') + '</li>';
+}
+
+function caseDetail(result, course) {
+  if (result.status === 'skipped') return '<p class="hint">앞 케이스에서 시간 초과가 나서 채점하지 않았어요.</p>';
+  const values = course ? coding(result.test.variables) : result.test.stdin;
+  return '<p><strong>' + (course ? '주어진 값' : '입력') + '</strong></p><pre>' + escape(values || '(입력 없음)') + '</pre>' +
+    compare('정답', '나의 답', result.expected, result.output) +
+    (result.status === 'timeout' ? '<p class="error">3초 안에 끝나지 않았어요. 끝나지 않는 반복이 없는지 확인해 보세요.</p>' : '') +
+    (result.error ? '<p class="error">' + escape((result.line ? result.line + '번째 줄 · ' : '') + result.error) + '</p>' : '');
+}
+
+function randomRow(problem, results, done, course) {
+  const { count, distinct } = problem.random;
+  const failed = results.find(result => result.status !== 'accepted');
+  const numbers = [...new Set(results.filter(result => result.status === 'accepted').map(result => Number(result.output)))]
+    .sort((a, b) => a - b);
+  const few = done && !failed && numbers.length < distinct;
+  const state = failed ? failed.status : few ? 'wrong' : done ? 'accepted' : 'running';
+  const body = '<p><strong>나온 숫자</strong></p><pre>' + escape(numbers.join(', ') || '(아직 없음)') + '</pre>' +
+    (failed ? caseDetail(failed, course) : '') +
+    (few ? '<p class="error">출력된 숫자의 종류가 너무 적어요. (' + numbers.length + '종류, ' + distinct + '종류 이상 필요)</p>' : '');
+  return caseRow('무작위 ' + results.length + ' / ' + count + '번', state, body, Boolean(failed || few));
+}
+
+function caseList(problem, result, course) {
+  if (problem.random) return randomRow(problem, result.cases, true, course);
+  const first = result.cases.find(item => item.status !== 'accepted');
+  return result.cases.map(item => caseRow((item.index + 1) + '번', item.status, caseDetail(item, course), item === first)).join('');
+}
+
 function solve(course, number) {
   const item = catalog[course][number - 1];
   const problem = item && samples[course][item.source];
@@ -1535,9 +2183,37 @@ function solve(course, number) {
     resultTitle.textContent = submit ? '채점 결과' : '실행 결과';
     alertText(status, 'Python 실행 중…');
     detail.replaceChildren();
+    let drawn = [];
+    let failShown = false;
+    const live = submit ? Object.assign(document.createElement('ol'), { className: 'case-list' }) : null;
+    if (live) detail.append(live);
+    function setCase(index, html) {
+      if (!live.children[index]) return;
+      live.children[index].outerHTML = html;
+      live.children[index].scrollIntoView({ block: 'nearest' });
+    }
+    function progress({ phase, count, current, result }) {
+      if (phase === 'ready') live.innerHTML = problem.random ? randomRow(problem, [], false, course) :
+        Array.from({ length: count }, (_, index) => caseRow((index + 1) + '번', 'pending')).join('');
+      if (phase === 'testing') {
+        alertText(status, '채점 중… ' + current + ' / ' + count);
+        if (!problem.random) setCase(current - 1, caseRow(current + '번', 'running'));
+      }
+      if (phase === 'case') {
+        if (problem.random) {
+          drawn.push(result);
+          live.innerHTML = randomRow(problem, drawn, current === count, course);
+        } else {
+          const first = !failShown && result.status !== 'accepted';
+          if (first) failShown = true;
+          setCase(current - 1, caseRow(current + '번', result.status, caseDetail(result, course), first));
+        }
+      }
+    }
     try {
       const result = await grade({ ...problem, cases: problem.cases.map(testCase => course ?
-        { variables: { ...problem.constants, ...testCase.variables } } : testCase) }, code, submit);
+        { variables: { ...problem.constants, ...testCase.variables } } : testCase) }, code, submit,
+        submit ? progress : undefined, submit && !problem.random ? 600 : 0);
       if (user?.id !== accountId) return;
       const verdict = result.status;
       let saved;
@@ -1556,14 +2232,16 @@ function solve(course, number) {
       }
       status.className = verdict === 'accepted' ? (submit ? 'accepted' : 'sample-pass') : 'error';
       alertText(status, verdict === 'accepted' && !submit ? '✓ 예시 통과!!' : statusLabels[verdict]);
-      if (result.test) {
+      if (submit && result.cases) {
+        detail.innerHTML = '<ol class="case-list" aria-label="케이스별 결과">' + caseList(problem, result, course) + '</ol>';
+      } else if (result.test) {
         const values = course ? coding(result.test.variables) : result.test.stdin;
         detail.innerHTML = '<p><strong>' + (course ? '주어진 값' : '입력') + '</strong></p><pre>' + escape(values) + '</pre>' +
           compare('정답', '나의 답', result.expected, result.output);
       }
-      if (result.error) detail.insertAdjacentHTML('beforeend', '<p class="error">' +
+      if (result.error && !(submit && result.cases)) detail.insertAdjacentHTML('beforeend', '<p class="error">' +
         escape((result.line ? result.line + '번째 줄 · ' : '') + result.error) + '</p>');
-      if (result.count) detail.insertAdjacentHTML('beforeend', '<p class="hint">' + result.passed + ' / ' + result.count + ' 통과</p>');
+      if (result.count && !(verdict !== 'accepted' && result.passed === result.count)) detail.insertAdjacentHTML('beforeend', '<p class="hint">' + result.passed + ' / ' + result.count + ' 통과</p>');
       if (saved?.id) {
         const report = document.createElement('button');
         report.type = 'button';
