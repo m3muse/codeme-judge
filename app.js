@@ -253,12 +253,13 @@ function solve(course, number) {
     '<div class="actions"><button class="key" type="button" data-run>예시 실행</button><button class="key primary" type="button" data-submit>제출</button></div></section>' +
     '<p class="draft-feedback error" role="alert" hidden></p></div>';
   // 문제는 왼쪽, 코드는 오른쪽 (좁은 화면에서는 문제가 위)
-  display('<div class="split solve"><article class="paper">' +
-    '<nav class="neighbors" aria-label="문제 이동">' +
+  // 문제 풀이 중에는 위쪽 메뉴가 과정 버튼 대신 이전·목록·다음 문제가 된다.
+  navigation.innerHTML =
     (open[current - 1] ? '<a class="key" href="' + path(course, open[current - 1]) + '"><span aria-hidden="true">←</span> 이전 문제</a>' : '') +
     '<a class="key" href="' + path(course) + '">문제 목록</a>' +
-    (next ? '<a class="key next-problem" href="' + next + '">다음 문제 <span aria-hidden="true">→</span></a>' : '') +
-    '</nav><div class="meta"><strong>' + courses[course] + ' · ' + number +
+    (next ? '<a class="key next-problem" href="' + next + '">다음 문제 <span aria-hidden="true">→</span></a>' : '') + navigationTail();
+  display('<div class="split solve"><article class="paper">' +
+    '<div class="meta"><strong>' + courses[course] + ' · ' + number +
     '번</strong><span data-attempts>내 제출 ' + attempts(key).length + '회</span></div><h1>' + escape(item.title) + '</h1>' +
     exercise + '<h3>출력</h3><p>' + escape(problem.output) + '</p><hr><h2>샘플</h2>' + illustrated + '</article>' + workspace + '</div>' +
     '<dialog class="judge-dialog" aria-labelledby="judge-dialog-title">' +
@@ -927,6 +928,9 @@ function renderRequests() {
   });
 }
 
+const navigationTail = () => (user.role === 'teacher' ? '<a class="key" href="#teacher">학생 관리</a>' : '') +
+  '<a href="#signout">로그아웃</a>';
+
 function problemTitle(key = '') {
   const [course, source] = key.split(':').map(Number);
   return catalog[course]?.find(item => item.source === source)?.title ?? key;
@@ -970,8 +974,7 @@ async function route() {
   }
   navigation.innerHTML = courses.map((title, index) => '<a class="key" href="' + path(index) + '"' +
     (view === 'course' && course === index ? ' aria-current="page"' : '') + '>' + title + '</a>').join('') +
-    (user.role === 'teacher' ? '<a class="key" href="#teacher">학생 관리</a>' : '') +
-    '<a href="#signout">로그아웃</a>';
+    navigationTail();
   if (view === 'teacher' && user.role === 'teacher') return teacher(section);
   if (view === 'course' && course >= 0 && course < courses.length) {
     if (course !== 2 && number) return solve(course, Number(number));

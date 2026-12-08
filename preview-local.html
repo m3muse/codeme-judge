@@ -131,6 +131,8 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 14px/1.55 var(--mono
 .problem-badge.is-attempted { background: #eee4cc; color: #533d19; }
 .paper hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
 .neighbors { margin-top: 16px; display: flex; gap: 12px; }
+#navigation .next-problem { border-color: #77a988; color: var(--deep); }
+#navigation .key span { margin: 0 2px; }
 .preview-link { display: inline-block; margin-top: 16px; font-size: 13px; }
 @media (max-width: 680px) {
   .split, .split.solve { grid-template-columns: minmax(0,1fr); }
@@ -551,6 +553,8 @@ async function grade(problem, code, submit, onProgress = () => {}, pace = 0) {
 
 const screen = document.querySelector('#screen');
 const navigation = document.querySelector('#navigation');
+const navigationTail = () => (user.role === 'teacher' ? '<a class="key" href="#teacher">학생 관리</a>' : '') +
+  '<a href="#signout">로그아웃</a>';
 const courses = ['파이썬 기초 123', '파이썬 알고리즘 I', '파이썬 알고리즘 II'];
 const statusLabels = { accepted: '정답', wrong: '오답', error: '실행 에러', timeout: '시간 초과', system: '시스템 오류' };
 const preview = { name: '김서윤', status: 'approved', role: 'student', id: 'preview' };
@@ -2169,12 +2173,15 @@ function solve(course, number) {
     '<section class="result" aria-label="실행 및 채점 결과"><div class="result-head"><h2>실행 결과</h2><span role="status">코드를 입력하고 예시 실행을 눌러 보세요.</span></div>' +
     '<div class="result-detail"></div></section></div>';
   // 문제는 왼쪽, 코드는 오른쪽 (좁은 화면에서는 문제가 위)
+  // 문제 풀이 중에는 위쪽 메뉴가 과정 버튼 대신 이전·목록·다음 문제가 된다.
+  navigation.innerHTML =
+    (open[current - 1] ? '<a class="key" href="' + path(course, open[current - 1]) + '"><span aria-hidden="true">←</span> 이전 문제</a>' : '') +
+    '<a class="key" href="' + path(course) + '">문제 목록</a>' +
+    (open[current + 1] ? '<a class="key next-problem" href="' + path(course, open[current + 1]) + '">다음 문제 <span aria-hidden="true">→</span></a>' : '') +
+    navigationTail();
   display('<div class="split solve"><article class="paper"><div class="meta"><strong>' + courses[course] + ' · ' + number +
     '번</strong><span data-attempts>내 제출 ' + attempts(key).length + '회</span></div><h1>' + escape(item.title) + '</h1>' +
-    exercise + '<h3>출력</h3><p>' + escape(problem.output) + '</p><hr><h2>샘플</h2>' + illustrated +
-    '<div class="neighbors">' + (open[current - 1] ? '<a href="' + path(course, open[current - 1]) + '">이전 문제</a>' : '') +
-    '<a href="' + path(course) + '">문제 목록</a>' +
-    (open[current + 1] ? '<a href="' + path(course, open[current + 1]) + '">다음 문제</a>' : '') + '</div></article>' + workspace + '</div>');
+    exercise + '<h3>출력</h3><p>' + escape(problem.output) + '</p><hr><h2>샘플</h2>' + illustrated + '</article>' + workspace + '</div>');
   const editor = screen.querySelector('textarea');
   const status = screen.querySelector('[role="status"]');
   const resultTitle = screen.querySelector('.result-head h2');
@@ -2408,8 +2415,7 @@ async function route() {
   }
   navigation.innerHTML = courses.map((title, index) => '<a class="key" href="' + path(index) + '"' +
     (view === 'course' && course === index ? ' aria-current="page"' : '') + '>' + title + '</a>').join('') +
-    (user.role === 'teacher' ? '<a class="key" href="#teacher">학생 관리</a>' : '') +
-    '<a href="#signout">로그아웃</a>';
+    navigationTail();
   if (view === 'teacher' && user.role === 'teacher') return teacher();
   if (view === 'course' && course >= 0 && course < courses.length) {
     if (course !== 2 && number) return solve(course, Number(number));

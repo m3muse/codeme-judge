@@ -133,7 +133,8 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 14px/1.55 var(--mono
 .paper hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
 .neighbors { margin-bottom: 17px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
 .neighbors .key { gap: 6px; font-size: 14px; }
-.neighbors .next-problem { border-color: #77a988; color: var(--deep); }
+.neighbors .next-problem, #navigation .next-problem { border-color: #77a988; color: var(--deep); }
+#navigation .key span { margin: 0 2px; }
 .judge-dialog {
   width: min(460px, calc(100% - 28px)); max-height: calc(100% - 28px); padding: 0;
   border: 1px solid #365345; border-radius: 8px;
