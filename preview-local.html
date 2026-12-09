@@ -38,6 +38,16 @@ button:disabled { cursor: wait; opacity: .7; }
 }
 .brand { display: flex; align-items: baseline; flex-wrap: wrap; gap: 11px; font: 900 27px/1 Arial, sans-serif; letter-spacing: -.08em; color: var(--ink); text-decoration: none; }
 .brand small { font: 600 11px var(--mono); letter-spacing: 0; color: var(--muted); }
+/* CODE:ME 로고: 템포 색(그라파이트 28% 섞음), O 자리 고양이는 대문자 높이(0.71875em)에 맞춤 */
+.logo { display: inline-block; white-space: nowrap; letter-spacing: -.06em; }
+.logo-cat { display: inline; vertical-align: baseline; height: .71875em; width: 0.7537em; margin: 0 .03em 0 .01em; overflow: visible; }
+.logo .l1 { color: #233F8C; }
+.logo .l2 { color: #415EA1; }
+.logo .l3 { color: #B88B1E; }
+.logo .l4 { color: #BA6E1E; }
+.logo .l5 { color: #C2441D; }
+.logo .l6 { color: #A52D20; }
+.logo .lc { color: var(--ink); margin: 0 .04em; }
 nav, .actions, .tabs { display: flex; gap: 9px; flex-wrap: wrap; align-items: center; }
 .key {
   --edge: #aeb7af;
@@ -188,7 +198,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 14px/1.55 var(--mono
 </head>
 <body>
   <header class="mast">
-    <a class="brand" href="#home">CODE ME <small>Online Judge</small></a>
+    <a class="brand" href="#home"><span class="logo" role="img" aria-label="CODE:ME"><span class="l1">C</span><span class="l2"><svg class="logo-cat" viewBox="6.40 12.46 59.72 56.95" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M49.67 14.17C49.67 14.17 47.42 17.61 46.67 18.5C46.2 19.05 45.17 19.5 45.17 19.5L39.83 18.5C39.83 18.5 38.64 18.04 38 17.5C36.94 16.6 33.5 13.11 33.5 13.11C33.5 13.11 32.49 14.13 32.33 15C31.92 17.31 31.44 23.89 31 27C30.62 29.69 30.06 32.28 29.67 33.67C29.46 34.42 28.67 35.33 28.67 35.33C28.67 35.33 22.78 38.03 20.83 39.11C19.19 40.03 18.25 40.8 17 41.83C15.75 42.87 14.59 43.74 13.33 45.33C11.99 47.03 9.97 49.94 8.94 52C7.92 54.06 7.46 56.14 7.17 57.67C6.9 59.04 7.17 61.17 7.17 61.17C7.17 61.17 7.64 62.75 8.17 63.5C8.69 64.25 9.25 65.1 10.33 65.67C11.72 66.39 13.97 67.33 16.5 67.83C19.03 68.33 21.89 68.58 25.5 68.67C31.47 68.81 47.62 68.78 52.33 68.67L53.78 68C53.78 68 54.27 65.19 54.17 63.83C54.06 62.47 53.41 61.46 53.17 59.83C52.89 58 52.59 55.64 52.5 52.83C52.39 49.31 51.75 42.81 52.5 38.67C53.25 34.53 57 28 57 28C57 28 54.4 24.14 53.44 22.17C52.49 20.19 51.91 17.5 51.28 16.17C50.84 15.24 49.67 14.17 49.67 14.17Z"/><path d="M64.5 62.5C64.5 62.5 65.56 63.8 65.33 64.5C65.11 65.2 64.27 66.15 63.17 66.72C62 67.33 59.81 67.87 58.33 68.17C56.86 68.46 54.33 68.5 54.33 68.5"/></g><ellipse cx="51.05" cy="27.06" rx="1.262" ry="2.338" transform="rotate(90.0 51.05 27.06)" fill="#C9A23F"/></svg></span><span class="l3">D</span><span class="l4">E</span><span class="lc">:</span><span class="l5">M</span><span class="l6">E</span></span> <small>Online Judge</small></a>
     <nav id="navigation" aria-label="주 메뉴" hidden></nav>
   </header>
   <main id="screen"><p role="status">화면을 불러오는 중…</p></main>
