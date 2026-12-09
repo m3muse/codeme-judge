@@ -63,9 +63,10 @@ main:has(> .entry) { flex: 1; display: grid; align-content: center; padding-bloc
 .intro h1 span { display: block; color: var(--deep); }
 .intro-cat { display: block; width: 142px; height: auto; margin: 0 0 14px; }
 .mascot { cursor: pointer; overflow: visible; }
-.entry.solo { width: 100%; max-width: 470px; margin: 0 auto; }
+.entry.solo { position: relative; width: 100%; max-width: 470px; margin: 0 auto; }
 .entry.solo .desk { padding-block: 20px 22px; }
-.entry-cat { position: relative; z-index: 1; display: block; width: 84px; height: 84px; margin: 0 auto -10px; }
+/* 가입·대기 화면: 고양이는 카드 왼쪽 바깥, 위쪽 탭 높이에 앉는다 */
+.entry-cat { position: absolute; top: 18px; right: calc(100% + 22px); width: 96px; height: 96px; }
 .entry .pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
 .secret { position: relative; display: block; }
 .secret input { padding-right: 44px; }
@@ -235,4 +236,5 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 14px/1.55 var(--mono
   textarea.code { min-height: 210px; }
   th,td { padding-inline: 7px; }
 }
+@media (max-width: 680px) { .entry-cat { position: static; display: block; width: 76px; height: 76px; margin: 0 auto -8px; } }
 @media (max-width: 420px) { .entry .pair { grid-template-columns: minmax(0, 1fr); } }

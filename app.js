@@ -44,7 +44,7 @@ const eyeIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-
 
 function secretField(label, name, autocomplete, extra = '') {
   return '<label><span>' + label + '</span><span class="secret"><input name="' + name + '" type="password" autocomplete="' + autocomplete + '" ' + extra + 'required>' +
-    '<button class="eye" type="button" aria-label="비밀번호 보기" aria-pressed="false">' + eyeIcon + '</button></span></label>';
+    '<button class="eye" type="button" tabindex="-1" aria-label="비밀번호 보기" aria-pressed="false">' + eyeIcon + '</button></span></label>';
 }
 
 function entry(mode) {
