@@ -1,6 +1,8 @@
 <!doctype html>
 <html lang="ko">
 <head>
+  <!-- 머리줄 테마를 그리기 전에 정한다(깜빡임 방지). 학생마다 이 브라우저에 저장, 기본 b -->
+  <script>try { document.documentElement.dataset.theme = localStorage.getItem('codeme-theme') || 'b'; } catch { document.documentElement.dataset.theme = 'b'; }</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>CODE ME Online Judge</title>
@@ -13,7 +15,7 @@
   --deep: #18532e;
   --red: #a33732;
   --mono: "Cascadia Code", Consolas, monospace;
-  font: 15px/1.6 Pretendard, "Malgun Gothic", system-ui, sans-serif;
+  font: 16px/1.6 Pretendard, "Malgun Gothic", system-ui, sans-serif;
   color: var(--ink);
   background: linear-gradient(125deg, #f8f8f6, #e8ebe7);
   min-height: 100%;
@@ -32,14 +34,18 @@ button:disabled { cursor: wait; opacity: .7; }
   align-items: center;
   flex-wrap: wrap;
   gap: 12px 24px;
-  border-bottom: 1px solid #bbc3ba;
-  padding: 16px max(4vw, calc((100% - 1190px) / 2));
-  background: linear-gradient(#fafbf9, #ebeeea);
+  position: relative;
+  box-shadow: inset 0 -1px 0 var(--mast-line, #bbc3ba);
+  /* 양 끝 선을 본문(main: 최대 1250px, 좌우 여백 clamp(16px, 4vw, 36px))과 같게 */
+  padding: 16px max(clamp(16px, 4vw, 36px), calc((100% - 1178px) / 2));
+  background: #2349b4;
 }
-.brand { display: flex; align-items: baseline; flex-wrap: wrap; gap: 11px; font: 900 27px/1 Arial, sans-serif; letter-spacing: -.08em; color: var(--ink); text-decoration: none; }
-.brand small { font: 600 11px var(--mono); letter-spacing: 0; color: var(--muted); }
+/* 로고: 대문자 24px = 글자 33.5px(Arial 900, 브랜드 마크라 숫자 규칙 예외). 줄 높이를 키와 같은 32px로 두어 머리줄 64px를 밀어 올리지 않는다 */
+.brand { display: flex; align-items: baseline; flex-wrap: wrap; gap: 12px; font: 900 33.5px/32px Arial, sans-serif; letter-spacing: -.08em; color: var(--ink); text-decoration: none; }
+.brand small { font: 600 12px var(--mono); letter-spacing: 0; color: var(--muted); }
 /* CODE:ME 로고: 템포 색(그라파이트 28% 섞음), O 자리 고양이는 대문자 높이(0.71875em)에 맞춤 */
-.logo { display: inline-block; white-space: nowrap; letter-spacing: -.06em; }
+/* 로고 줄 높이 32px에서 대문자 가운데가 키 가운데와 0.3px 차이 (2026-12-09 재서 확인, 따로 올리지 않음) */
+.logo { display: inline-block; position: relative; top: 0; white-space: nowrap; letter-spacing: -.06em; }
 .logo-cat { display: inline; vertical-align: baseline; height: .71875em; width: 0.7537em; margin: 0 .03em 0 .01em; overflow: visible; }
 .logo .l1 { color: #233F8C; }
 .logo .l2 { color: #415EA1; }
@@ -48,16 +54,16 @@ button:disabled { cursor: wait; opacity: .7; }
 .logo .l5 { color: #C2441D; }
 .logo .l6 { color: #A52D20; }
 .logo .lc { color: var(--ink); margin: 0 .04em; }
-nav, .actions, .tabs { display: flex; gap: 9px; flex-wrap: wrap; align-items: center; }
+nav, .actions, .tabs { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 .key {
   --edge: #aeb7af;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   min-height: 44px;
-  padding: 7px 13px;
+  padding: 8px 14px;
   border: 1px solid #b9c3bb;
-  border-radius: 5px;
+  border-radius: 6px;
   background: linear-gradient(#fff, #eff2ef);
   box-shadow: inset 1px 1px #fff, 0 2px var(--edge), 2px 4px 6px #24282424;
   color: var(--ink);
@@ -68,60 +74,60 @@ nav, .actions, .tabs { display: flex; gap: 9px; flex-wrap: wrap; align-items: ce
 .key:active { transform: translateY(2px); box-shadow: inset 1px 2px 3px #27392b31; }
 .key.primary, .key[aria-current] { --edge: #2b7542; background: linear-gradient(#76d28d, var(--green)); color: #102717; border-color: #2c8e4d; box-shadow: inset 1px 1px #b2e9be, 0 2px var(--edge), 2px 4px 6px #24282424; }
 .key.primary:active { box-shadow: inset 1px 2px 3px #27392b45; }
-main { max-width: 1250px; padding: clamp(21px, 4vw, 47px) clamp(15px, 4vw, 37px) 50px; margin: auto; }
+main { max-width: 1250px; padding: clamp(20px, 4vw, 32px) clamp(16px, 4vw, 36px) 48px; margin: auto; }
 .split { display: grid; grid-template-columns: minmax(0, 1.17fr) minmax(0, 1fr); gap: clamp(20px, 4vw, 40px); align-items: start; }
 .entry { align-items: center; }
 .entry form { display: grid; gap: 10px; }
-.entry form .primary { margin-top: 5px; }
-.entry .intro h1 { font-size: clamp(34px, 5.6vw, 66px); }
+.entry form .primary { margin-top: 6px; }
+.entry .intro h1 { font-size: clamp(36px, 5.6vw, 60px); }
 .intro h1 span { display: block; color: var(--deep); }
 .intro img { display: block; width: 142px; height: auto; margin: 0 0 14px; }
 h1,h2,h3,p { margin: 0 0 .6em; }
-h1 { font-size: clamp(29px, 4.4vw, 47px); line-height: 1.1; letter-spacing: -.065em; overflow-wrap: anywhere; }
+h1 { font-size: clamp(30px, 4.4vw, 48px); line-height: 1.1; letter-spacing: -.065em; overflow-wrap: anywhere; }
 h2 { font-size: 20px; letter-spacing: -.035em; }
-h3 { font-size: 15px; }
+h3 { font-size: 16px; }
 .desk, .paper { padding: clamp(16px, 3vw, 28px); min-width: 0; }
-.desk { background: linear-gradient(135deg,#fff,#f6f8f5); border: 1px solid #bcc7bd; border-bottom: 3px solid #b0bab0; border-radius: 7px; box-shadow: inset 1px 1px #fff, 5px 9px 16px #242a2024; }
+.desk { background: linear-gradient(135deg,#fff,#f6f8f5); border: 1px solid #bcc7bd; border-bottom: 3px solid #b0bab0; border-radius: 8px; box-shadow: inset 1px 1px #fff, 5px 9px 16px #242a2024; }
 .paper { position: relative; isolation: isolate; }
 .paper::before, .paper::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; }
-.paper::before { inset: 5px 1px 0; transform: rotate(-1deg); background: #e8ebe6; box-shadow: 0 3px #c6cdc5, 6px 10px 17px #22261e38; }
+.paper::before { inset: 6px 1px 0; transform: rotate(-1deg); background: #e8ebe6; box-shadow: 0 3px #c6cdc5, 6px 10px 17px #22261e38; }
 .paper::after { background: repeating-linear-gradient(92deg,#11160304 0 1px,transparent 1px 4px),linear-gradient(140deg,#fff,#f8faf7); border: 1px solid #d8ddd6; }
-.tabs { margin-bottom: 17px; padding-bottom: 9px; border-bottom: 1px solid var(--line); }
-.tabs a { padding: 6px 3px; color: var(--muted); text-decoration: none; font-weight: 750; }
+.tabs { margin-bottom: 16px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.tabs a { padding: 6px 4px; color: var(--muted); text-decoration: none; font-weight: 700; }
 .tabs a[aria-current] { color: var(--deep); box-shadow: 0 2px var(--green); }
-label { display: grid; gap: 4px; font-weight: 650; }
+label { display: grid; gap: 4px; font-weight: 600; }
 input,select,textarea { width: 100%; min-width: 0; color: var(--ink); background: #fff; border: 1px solid #bac5bb; border-radius: 4px; padding: 8px 10px; }
 input,select { min-height: 42px; }
 .hint { color: var(--muted); }
-.error { color: var(--red); font-weight: 740; }
-.track { padding-top: 13px; margin-top: 15px; border-top: 1px solid var(--line); }
-.track > div, .meta, .editor-head, .result-head { display: flex; justify-content: space-between; flex-wrap: wrap; align-items: baseline; gap: 5px 12px; }
-.track b { font: 700 15px var(--mono); color: var(--deep); }
+.error { color: var(--red); font-weight: 700; }
+.track { padding-top: 14px; margin-top: 16px; border-top: 1px solid var(--line); }
+.track > div, .meta, .editor-head, .result-head { display: flex; justify-content: space-between; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; }
+.track b { font: 700 16px var(--mono); color: var(--deep); }
 progress { width: 100%; height: 10px; display: block; margin-top: 6px; accent-color: var(--green); }
 .rules { padding-left: 20px; margin-bottom: 0; }
 .rules li + li { margin-top: 8px; }
 .table-wrap { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; }
-th,td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); }
+th,td { text-align: left; padding: 10px 10px; border-bottom: 1px solid var(--line); }
 .number { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .workspace { min-width: 0; }
 .editor { padding: 0; overflow: hidden; }
-.editor-head, .editor .actions { background: linear-gradient(#f8faf7,#e8ece8); padding: 11px 13px; border-bottom: 1px solid var(--line); }
+.editor-head, .editor .actions { background: linear-gradient(#f8faf7,#e8ece8); padding: 12px 14px; border-bottom: 1px solid var(--line); }
 .editor .actions { justify-content: flex-end; border-bottom: 0; border-top: 1px solid var(--line); padding-bottom: 14px; }
-.editor-head span,.meta { color: var(--muted); font-size: 13px; }
+.editor-head span,.meta { color: var(--muted); font-size: 14px; }
 .meta { margin-bottom: 12px; }
-.meta strong { color: var(--deep); border-left: 3px solid var(--green); padding-left: 7px; }
-textarea.code { display: block; border: 0; border-radius: 0; resize: vertical; min-height: 280px; font: 15px/1.65 var(--mono); tab-size: 4; }
+.meta strong { color: var(--deep); border-left: 3px solid var(--green); padding-left: 8px; }
+textarea.code { display: block; border: 0; border-radius: 0; resize: vertical; min-height: 280px; font: 16px/1.65 var(--mono); tab-size: 4; }
 textarea.code:focus-visible { outline-offset: -3px; }
-.given { background: #eef4ed; padding: 9px 13px; border-bottom: 1px solid var(--line); }
+.given { background: #eef4ed; padding: 10px 14px; border-bottom: 1px solid var(--line); }
 .compare { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; margin: 8px 0; }
-.compare > div { background: #edf0eb; min-width: 0; padding: 9px; border-radius: 4px; }
-.compare strong { font-size: 13px; }
+.compare > div { background: #edf0eb; min-width: 0; padding: 10px; border-radius: 4px; }
+.compare strong { font-size: 14px; }
 pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 14px/1.55 var(--mono); margin: 4px 0 0; }
 .result { margin-top: 20px; }
-.result-head { border-bottom: 1px solid #c4cdc4; padding-bottom: 7px; }
+.result-head { border-bottom: 1px solid #c4cdc4; padding-bottom: 8px; }
 .result-head h2 { margin: 0; }
-.sample-pass { color: var(--red); font-weight: 850; }
+.sample-pass { color: var(--red); font-weight: 800; }
 .problem-list tbody tr:nth-child(even) { background: rgb(45 74 43 / 4%); }
 .problem-list .problem-status { width: 1%; text-align: center; white-space: nowrap; }
 .problem-list .number { width: 1%; }
@@ -129,46 +135,124 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 14px/1.55 var(--mono
 .problem-badge {
   display: inline-block;
   min-width: 4em;
-  padding: 3px 6px;
-  border-radius: 5px;
+  padding: 4px 6px;
+  border-radius: 6px;
   background: #e7e9e4;
   color: #343d32;
   font-size: .85em;
-  font-weight: 750;
+  font-weight: 700;
   line-height: 1.4;
 }
 .problem-badge.is-accepted { background: #2d4a2b; color: #faf9f6; }
 .problem-badge.is-attempted { background: #eee4cc; color: #533d19; }
-.paper hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
+.paper hr { border: 0; border-top: 1px solid var(--line); margin: 20px 0; }
 .neighbors { margin-top: 16px; display: flex; gap: 12px; }
-#navigation .next-problem { border-color: #77a988; color: var(--deep); }
-#navigation .key span { margin: 0 2px; }
+/* 머리줄 테마 4종 (2026-12-09 선생님 결정, 명세: ../Agent_Designer/handoff/codeme-header-themes.md)
+   html[data-theme]: a 리소 인쇄(코랄) · b 청사진(라르고 블루, 기본) · c 항공 우편(스카이) · d 신시사이저 키(차콜).
+   크기: 로고 대문자 24px · 키 32px(글자 14px) · 머리줄 64px. 키는 서로 떨어진 상자이고 상태는 선택(aria-current)·올림·기본·준비 중(.is-off) */
+#navigation { gap: 16px; align-items: center; }
+.plate { display: flex; gap: 8px; }
+.pkey { position: relative; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; height: 32px; padding: 0 10px; border: 0; border-radius: 8px; font-size: 14px; font-weight: 600; line-height: 1; white-space: nowrap; text-decoration: none; cursor: pointer; }
+.pkey i { display: none; }
+.nav-links { display: flex; gap: 16px; }
+.nav-links a { font-size: 14px; text-decoration: none; }
+.nav-links a:hover { text-decoration: underline; }
+/* 올림: 마우스를 올렸거나 문제 목록을 펼친 키 */
+/* A 리소 인쇄: 코랄 종이에 라르고 파랑 잉크 한 색, 고르면 잉크가 차고 그림자가 눌림 */
+[data-theme="a"] .mast { --mast-line: #2349b440; background: #f8dcd4; }
+[data-theme="a"] .logo .l3 { color: #8c6510; }
+[data-theme="a"] .logo .l4 { color: #9e5a14; }
+[data-theme="a"] .brand small, [data-theme="a"] .nav-links a { color: #2349b4; }
+[data-theme="a"] .nav-links a { font-weight: 600; }
+[data-theme="a"] .pkey { border: 2px solid #2349b4; border-radius: 4px; background: #f8dcd4; color: #2349b4; box-shadow: 4px 4px 0 #2349b4; }
+[data-theme="a"] :is(.pkey:hover, .problem-menu[open] > .pkey) { background: #f1c4b8; box-shadow: 2px 2px 0 #2349b4; }
+[data-theme="a"] .pkey[aria-current] { background: #2349b4; color: #f8dcd4; box-shadow: none; }
+[data-theme="a"] .pkey.is-off { border-style: dashed; border-color: #6c7fb8; background: transparent; color: #4f65a3; box-shadow: none; }
+/* B 청사진: 라르고 블루 모눈 위에 선으로 그린 키, 고른 키만 미색 종이 라벨 (기본 테마) */
+[data-theme="b"] .mast { --mast-line: #142c73; background: linear-gradient(#ffffff12 1px, transparent 1px) 0 0 / 16px 16px, linear-gradient(90deg, #ffffff12 1px, transparent 1px) 0 0 / 16px 16px, #2349b4; }
+[data-theme="b"] .logo .l1 { color: #a9c0ff; }
+[data-theme="b"] .logo .l2 { color: #c9d6fa; }
+[data-theme="b"] .logo .l3 { color: #f2b21b; }
+[data-theme="b"] .logo .l4 { color: #f48a1c; }
+[data-theme="b"] .logo .lc { color: #eceae3; }
+[data-theme="b"] .logo .l5 { color: #ff8a66; }
+[data-theme="b"] .logo .l6 { color: #ff9580; }
+[data-theme="b"] .brand small, [data-theme="b"] .nav-links a { color: #c9d6fa; }
+[data-theme="b"] .pkey { border: 1px solid #c9d6fa; border-radius: 2px; background: #2349b4; color: #f4f2ec; }
+[data-theme="b"] :is(.pkey:hover, .problem-menu[open] > .pkey) { background: #3559c2; border-color: #f4f2ec; }
+[data-theme="b"] .pkey[aria-current] { background: #f4f2ec; border-color: #f4f2ec; color: #1d3a93; }
+[data-theme="b"] .pkey.is-off { border-style: dashed; border-color: #8fa3da; background: #2349b4; color: #a9b9e6; }
+/* C 항공 우편: 하늘색 봉투에 흰 우표 키, 고른 키에 빨강·파랑 항공 우편 테 */
+[data-theme="c"] .mast { --mast-line: #2349b433; background: #dcebf8; }
+[data-theme="c"] .logo .l3 { color: #8c6510; }
+[data-theme="c"] .brand small, [data-theme="c"] .nav-links a { color: #3e5064; }
+[data-theme="c"] .pkey { border: 4px solid transparent; border-radius: 6px; background: #f7fafd padding-box; color: #1c1c1e; }
+/* 테두리 두께가 바뀌어도 키 폭이 그대로이게 안쪽 여백을 같이 바꾼다 (4+10 = 2+12) */
+[data-theme="c"] :is(.pkey:hover, .problem-menu[open] > .pkey) { border: 2px solid #2349b4; padding: 0 12px; }
+[data-theme="c"] .pkey[aria-current] { border: 4px solid transparent; padding: 0 10px; background: linear-gradient(#fffdf7, #fffdf7) padding-box, repeating-linear-gradient(-45deg, #d7301f 0 6px, #fffdf7 6px 9px, #2349b4 9px 15px, #fffdf7 15px 18px) border-box; }
+[data-theme="c"] .pkey.is-off { border: 2px dashed #8ea6c2; padding: 0 12px; background: transparent; color: #5a7391; }
+/* D 신시사이저 키: 차콜 몸체에 미색 키캡, 고른 키는 눌린 오렌지 키캡, 밑단에 템포 6색 띠 */
+[data-theme="d"] .mast { --mast-line: transparent; background: #2b2d31; }
+[data-theme="d"] .mast::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: linear-gradient(90deg, #2349b4 0 16.66%, #4c74d2 16.66% 33.33%, #f2b21b 33.33% 50%, #f48a1c 50% 66.66%, #ff4f1a 66.66% 83.33%, #d7301f 83.33%); }
+[data-theme="d"] .logo .l1 { color: #6d8ef0; }
+[data-theme="d"] .logo .l2 { color: #8fa8ee; }
+[data-theme="d"] .logo .l3 { color: #f2b21b; }
+[data-theme="d"] .logo .l4 { color: #f48a1c; }
+[data-theme="d"] .logo .lc { color: #eceae3; }
+[data-theme="d"] .logo .l5 { color: #ff4f1a; }
+[data-theme="d"] .logo .l6 { color: #f0503c; }
+[data-theme="d"] .brand small, [data-theme="d"] .nav-links a { color: #a9acb2; }
+/* 키가 32px라 그림자는 3px (디자이너 명세: 4px가 커 보이면 3px) */
+[data-theme="d"] .pkey { border-radius: 6px; background: #d9d7d0; color: #1c1c1e; box-shadow: 0 3px 0 #8e8c86; }
+[data-theme="d"] :is(.pkey:hover, .problem-menu[open] > .pkey) { background: #f4f2ec; box-shadow: 0 3px 0 #a9a7a0; }
+[data-theme="d"] .pkey[aria-current] { background: #ff4f1a; color: #1c1c1e; box-shadow: 0 1px 0 #9e2c0c, inset 0 2px 0 #1c1c1e33; }
+[data-theme="d"] .pkey.is-off { background: #36393e; color: #9a9da4; box-shadow: inset 0 2px 0 #1f2124; }
+/* 설정 화면: 테마 카드 */
+.theme-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); gap: 12px; margin-top: 16px; }
+.theme-card { display: grid; gap: 4px; padding: 0 0 12px; border: 1px solid var(--line); border-radius: 12px; background: #fff; color: var(--ink); text-align: left; overflow: hidden; }
+.theme-card:hover { border-color: #8a948b; }
+.theme-card[aria-pressed="true"] { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+.theme-swatch { display: flex; align-items: center; justify-content: center; gap: 8px; height: 56px; margin-bottom: 8px; }
+.theme-swatch i { width: 24px; height: 16px; border-radius: 2px; }
+.theme-name { padding: 0 12px; font-size: 16px; font-weight: 600; }
+.theme-desc { padding: 0 12px; font-size: 14px; color: var(--muted); }
+/* 좁은 화면: 키가 한 줄을 똑같이 나눠 갖고, Log out 줄은 로고 줄 오른쪽 (가로 스크롤 없음) */
+@media (max-width: 640px) {
+  #navigation { width: 100%; }
+  .plate { flex: 1 1 100%; min-width: 0; }
+  .plate > .pkey, .plate > .problem-menu { flex: 1 1 0; min-width: 0; }
+  .plate > .problem-menu > .pkey { width: 100%; }
+  /* 테마의 상태별 여백보다 우선: C 테마(테두리 4px)도 'Python Basics'가 잘리지 않게 */
+  :root[data-theme] .plate .pkey { padding-left: 4px; padding-right: 4px; overflow: hidden; }
+  .nav-links { position: absolute; top: 16px; right: clamp(16px, 4vw, 36px); height: 32px; align-items: center; }
+  /* Settings·Log out 두 링크와 겹치지 않게 좁은 화면에서는 'Online Judge'를 뺀다 */
+  .brand small { display: none; }
+}
 /* 문제 풀이 화면의 '문제 목록 ▾' 펼침 목록 */
-.problem-menu { position: relative; }
+.problem-menu { position: relative; display: flex; } /* 줄 상자 여백 없이 키 높이(32px) 그대로 */
 .problem-menu > summary { list-style: none; cursor: pointer; user-select: none; }
 .problem-menu > summary::-webkit-details-marker { display: none; }
-.problem-menu[open] > summary { border-color: #619274; }
 .problem-menu[open] > summary span { display: inline-block; transform: rotate(180deg); }
 .problem-menu-panel {
   position: absolute; z-index: 30; top: calc(100% + 8px); left: 50%; transform: translateX(-50%);
   width: min(360px, calc(100vw - 24px)); background: #fff; border: 1px solid #b9c3bb; border-radius: 6px;
   box-shadow: 0 12px 28px #2428242e; overflow: hidden;
 }
-.problem-menu-all { display: block; padding: 10px 14px; border-bottom: 1px solid var(--line); color: var(--deep); font-weight: 750; font-size: 14px; text-decoration: none; background: #f6f8f5; }
+.problem-menu-all { display: block; padding: 10px 14px; border-bottom: 1px solid var(--line); color: var(--deep); font-weight: 700; font-size: 14px; text-decoration: none; background: #f6f8f5; }
 .problem-menu-all:hover { text-decoration: underline; }
 .problem-menu-list { position: relative; list-style: none; margin: 0; padding: 4px 0; max-height: min(60vh, 460px); overflow-y: auto; }
 .problem-menu-list a, .problem-menu-list .is-closed { display: grid; grid-template-columns: auto 2.2em minmax(0, 1fr); align-items: center; gap: 10px; padding: 6px 14px; color: var(--ink); text-decoration: none; font-size: 14px; }
 .problem-menu-list .is-closed { color: var(--muted); }
 .problem-menu-list a:hover { background: #eef4ed; }
-.problem-menu-list [aria-current] > * { background: #e3efe5; box-shadow: inset 3px 0 var(--green); font-weight: 750; }
+.problem-menu-list [aria-current] > * { background: #e3efe5; box-shadow: inset 3px 0 var(--green); font-weight: 700; }
 .problem-menu-list .problem-badge { min-width: 3.6em; font-size: 12px; }
 .problem-menu-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.preview-link { display: inline-block; margin-top: 16px; font-size: 13px; }
+.preview-link { display: inline-block; margin-top: 16px; font-size: 14px; }
 @media (max-width: 680px) {
   .split, .split.solve { grid-template-columns: minmax(0,1fr); }
   .solve .paper { grid-row: 1; }
   textarea.code { min-height: 210px; }
-  th,td { padding-inline: 7px; }
+  th,td { padding-inline: 8px; }
 }
 .case-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; font: 14px/1.5 var(--mono); }
 .case > details > summary, .case-head { display: flex; justify-content: space-between; gap: 10px; padding: 6px 10px; border-radius: 4px; background: #edf0eb; }
@@ -178,8 +262,8 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 14px/1.55 var(--mono
 .case-state { flex: none; }
 .split.solve { grid-template-columns: minmax(0, 1fr) minmax(0, 1.17fr); }
 .sample { margin: 12px 0; padding: 10px 12px 6px; background: #e9effb; border: 1px solid #4c74d2; border-radius: 6px; }
-.sample h3 { margin: 0 0 2px; color: #2349b4; font-size: 15px; }
-.spec { border-left: 3px solid var(--green); border-radius: 0; padding: 2px 0 2px 12px; margin: 0 0 18px; }
+.sample h3 { margin: 0 0 2px; color: #2349b4; font-size: 16px; }
+.spec { border-left: 3px solid var(--green); border-radius: 0; padding: 2px 0 2px 12px; margin: 0 0 20px; }
 .spec h3 { margin: 0 0 4px; color: var(--deep); }
 .spec p { margin: 0; font-size: 16px; line-height: 1.75; }
 .sample .compare > div { background: #fff; }
@@ -586,8 +670,34 @@ async function grade(problem, code, submit, onProgress = () => {}, pace = 0) {
 
 const screen = document.querySelector('#screen');
 const navigation = document.querySelector('#navigation');
-const navigationTail = () => (user.role === 'teacher' ? '<a class="key" href="#teacher">학생 관리</a>' : '') +
-  '<a href="#signout">로그아웃</a>';
+// 머리줄 메뉴는 영어로 (2026-12-09 선생님 결정). 과정 화면 제목은 courses 그대로 한국어.
+const menuNames = ['Python Basics', 'Algorithms I', 'Algorithms II'];
+const navigationTail = () => '<span class="nav-links">' +
+  (user.role === 'teacher' ? '<a href="#teacher" title="학생 관리">Students</a>' : '') +
+  '<a href="#settings" title="설정">Settings</a><a href="#signout" title="로그아웃">Log out</a></span>';
+// 머리줄 테마 4종 (2026-12-09 선생님 결정): 학생마다 이 브라우저에 저장, 기본은 b 청사진
+const themes = [
+  ['b', 'B 청사진', '라르고 블루 · 기본', ['#2349B4', '#F4F2EC', '#C9D6FA']],
+  ['a', 'A 리소 인쇄', '코랄', ['#F8DCD4', '#2349B4', '#F1C4B8']],
+  ['c', 'C 항공 우편', '스카이', ['#DCEBF8', '#D7301F', '#2349B4']],
+  ['d', 'D 신시사이저 키', '차콜', ['#2B2D31', '#FF4F1A', '#D9D7D0']],
+];
+const currentTheme = () => document.documentElement.dataset.theme || 'b';
+function setTheme(id) {
+  document.documentElement.dataset.theme = id;
+  try { localStorage.setItem('codeme-theme', id); } catch { /* 저장이 막힌 브라우저면 이번 화면에만 */ }
+}
+function settings() {
+  display('<section class="paper"><h1>설정</h1><h2>테마</h2><p>머리줄 색을 골라요. 이 컴퓨터에만 저장돼요.</p><div class="theme-grid">' +
+    themes.map(([id, name, note, colors]) => '<button type="button" class="theme-card" data-theme-pick="' + id + '" aria-pressed="' +
+      (currentTheme() === id) + '"><span class="theme-swatch" style="background:' + colors[0] + '"><i style="background:' + colors[1] +
+      '"></i><i style="background:' + colors[2] + '"></i></span><span class="theme-name">' + name + '</span><span class="theme-desc">' +
+      note + '</span></button>').join('') + '</div></section>');
+  for (const card of screen.querySelectorAll('[data-theme-pick]')) card.addEventListener('click', () => {
+    setTheme(card.dataset.themePick);
+    for (const other of screen.querySelectorAll('[data-theme-pick]')) other.setAttribute('aria-pressed', String(other === card));
+  });
+}
 const courses = ['파이썬 기초 123', '파이썬 알고리즘 I', '파이썬 알고리즘 II'];
 const statusLabels = { accepted: '정답', wrong: '오답', error: '실행 에러', timeout: '시간 초과', system: '시스템 오류' };
 const preview = { name: '김서윤', status: 'approved', role: 'student', id: 'preview' };
@@ -2112,7 +2222,7 @@ function problemMenu(course, number) {
     return '<li' + (index + 1 === number ? ' aria-current="true"' : '') + '>' + (samples[course][source]
       ? '<a href="' + path(course, index + 1) + '">' + label + '</a>' : '<span class="is-closed">' + label + '</span>') + '</li>';
   }).join('');
-  return '<details class="problem-menu"><summary class="key">문제 목록 <span aria-hidden="true">▾</span></summary>' +
+  return '<details class="problem-menu"><summary class="pkey" title="문제 목록">Problems <span aria-hidden="true">▾</span></summary>' +
     '<div class="problem-menu-panel"><a class="problem-menu-all" href="' + path(course) + '">' + courses[course] +
     ' 전체 목록 보기</a><ol class="problem-menu-list">' + rows + '</ol></div></details>';
 }
@@ -2239,11 +2349,11 @@ function solve(course, number) {
     '<div class="result-detail"></div></section></div>';
   // 문제는 왼쪽, 코드는 오른쪽 (좁은 화면에서는 문제가 위)
   // 문제 풀이 중에는 위쪽 메뉴가 과정 버튼 대신 이전·목록·다음 문제가 된다.
-  navigation.innerHTML =
-    (open[current - 1] ? '<a class="key" href="' + path(course, open[current - 1]) + '"><span aria-hidden="true">←</span> 이전 문제</a>' : '') +
+  navigation.innerHTML = '<div class="plate">' +
+    (open[current - 1] ? '<a class="pkey" href="' + path(course, open[current - 1]) + '" title="이전 문제"><span aria-hidden="true">←</span> Prev</a>' : '') +
     problemMenu(course, number) +
-    (open[current + 1] ? '<a class="key next-problem" href="' + path(course, open[current + 1]) + '">다음 문제 <span aria-hidden="true">→</span></a>' : '') +
-    navigationTail();
+    (open[current + 1] ? '<a class="pkey" href="' + path(course, open[current + 1]) + '" title="다음 문제">Next <span aria-hidden="true">→</span></a>' : '') +
+    '</div>' + navigationTail();
   display('<div class="split solve"><article class="paper"><div class="meta"><strong>' + courses[course] + ' · ' + number +
     '번</strong><span data-attempts>내 제출 ' + attempts(key).length + '회</span></div><h1>' + escape(item.title) + '</h1>' +
     exercise + '<section class="spec"><h3>출력</h3><p>' + escape(problem.output) + '</p></section><hr><h2>샘플</h2>' + illustrated + '</article>' + workspace + '</div>');
@@ -2478,9 +2588,11 @@ async function route() {
       view === 'signup' ? 'signup' : 'login');
     return;
   }
-  navigation.innerHTML = courses.map((title, index) => '<a class="key" href="' + path(index) + '"' +
-    (view === 'course' && course === index ? ' aria-current="page"' : '') + '>' + title + '</a>').join('') +
-    navigationTail();
+  navigation.innerHTML = '<div class="plate">' + menuNames.map((title, index) => '<a class="pkey' +
+    (catalog[index]?.some(item => samples[index]?.[item.source]) ? '' : ' is-off') + '" href="' + path(index) + '" title="' + courses[index] + '"' +
+    (view === 'course' && course === index ? ' aria-current="page"' : '') + '><i aria-hidden="true"></i>' + title + '</a>').join('') +
+    '</div>' + navigationTail();
+  if (view === 'settings') return settings();
   if (view === 'teacher' && user.role === 'teacher') return teacher();
   if (view === 'course' && course >= 0 && course < courses.length) {
     if (course !== 2 && number) return solve(course, Number(number));

@@ -169,7 +169,7 @@ function problemMenu(course, number) {
     return '<li' + (index + 1 === number ? ' aria-current="true"' : '') + '>' + (samples[course][source]
       ? '<a href="' + path(course, index + 1) + '">' + label + '</a>' : '<span class="is-closed">' + label + '</span>') + '</li>';
   }).join('');
-  return '<details class="problem-menu"><summary class="key">문제 목록 <span aria-hidden="true">▾</span></summary>' +
+  return '<details class="problem-menu"><summary class="pkey" title="문제 목록">Problems <span aria-hidden="true">▾</span></summary>' +
     '<div class="problem-menu-panel"><a class="problem-menu-all" href="' + path(course) + '">' + courses[course] +
     ' 전체 목록 보기</a><ol class="problem-menu-list">' + rows + '</ol></div></details>';
 }
@@ -299,10 +299,10 @@ function solve(course, number) {
     '<p class="draft-feedback error" role="alert" hidden></p></div>';
   // 문제는 왼쪽, 코드는 오른쪽 (좁은 화면에서는 문제가 위)
   // 문제 풀이 중에는 위쪽 메뉴가 과정 버튼 대신 이전·목록·다음 문제가 된다.
-  navigation.innerHTML =
-    (open[current - 1] ? '<a class="key" href="' + path(course, open[current - 1]) + '"><span aria-hidden="true">←</span> 이전 문제</a>' : '') +
+  navigation.innerHTML = '<div class="plate">' +
+    (open[current - 1] ? '<a class="pkey" href="' + path(course, open[current - 1]) + '" title="이전 문제"><span aria-hidden="true">←</span> Prev</a>' : '') +
     problemMenu(course, number) +
-    (next ? '<a class="key next-problem" href="' + next + '">다음 문제 <span aria-hidden="true">→</span></a>' : '') + navigationTail();
+    (next ? '<a class="pkey" href="' + next + '" title="다음 문제">Next <span aria-hidden="true">→</span></a>' : '') + '</div>' + navigationTail();
   display('<div class="split solve"><article class="paper">' +
     '<div class="meta"><strong>' + courses[course] + ' · ' + number +
     '번</strong><span data-attempts>내 제출 ' + attempts(key).length + '회</span></div><h1>' + escape(item.title) + '</h1>' +
@@ -1016,8 +1016,34 @@ function renderRequests() {
   });
 }
 
-const navigationTail = () => (user.role === 'teacher' ? '<a class="key" href="#teacher">학생 관리</a>' : '') +
-  '<a href="#signout">로그아웃</a>';
+// 머리줄 메뉴는 영어로 (2026-12-09 선생님 결정). 과정 화면 제목은 courses 그대로 한국어.
+const menuNames = ['Python Basics', 'Algorithms I', 'Algorithms II'];
+const navigationTail = () => '<span class="nav-links">' +
+  (user.role === 'teacher' ? '<a href="#teacher" title="학생 관리">Students</a>' : '') +
+  '<a href="#settings" title="설정">Settings</a><a href="#signout" title="로그아웃">Log out</a></span>';
+// 머리줄 테마 4종 (2026-12-09 선생님 결정): 학생마다 이 브라우저에 저장, 기본은 b 청사진
+const themes = [
+  ['b', 'B 청사진', '라르고 블루 · 기본', ['#2349B4', '#F4F2EC', '#C9D6FA']],
+  ['a', 'A 리소 인쇄', '코랄', ['#F8DCD4', '#2349B4', '#F1C4B8']],
+  ['c', 'C 항공 우편', '스카이', ['#DCEBF8', '#D7301F', '#2349B4']],
+  ['d', 'D 신시사이저 키', '차콜', ['#2B2D31', '#FF4F1A', '#D9D7D0']],
+];
+const currentTheme = () => document.documentElement.dataset.theme || 'b';
+function setTheme(id) {
+  document.documentElement.dataset.theme = id;
+  try { localStorage.setItem('codeme-theme', id); } catch { /* 저장이 막힌 브라우저면 이번 화면에만 */ }
+}
+function settings() {
+  display('<section class="paper"><h1>설정</h1><h2>테마</h2><p>머리줄 색을 골라요. 이 컴퓨터에만 저장돼요.</p><div class="theme-grid">' +
+    themes.map(([id, name, note, colors]) => '<button type="button" class="theme-card" data-theme-pick="' + id + '" aria-pressed="' +
+      (currentTheme() === id) + '"><span class="theme-swatch" style="background:' + colors[0] + '"><i style="background:' + colors[1] +
+      '"></i><i style="background:' + colors[2] + '"></i></span><span class="theme-name">' + name + '</span><span class="theme-desc">' +
+      note + '</span></button>').join('') + '</div></section>');
+  for (const card of screen.querySelectorAll('[data-theme-pick]')) card.addEventListener('click', () => {
+    setTheme(card.dataset.themePick);
+    for (const other of screen.querySelectorAll('[data-theme-pick]')) other.setAttribute('aria-pressed', String(other === card));
+  });
+}
 
 function problemTitle(key = '') {
   const [course, source] = key.split(':').map(Number);
@@ -1056,14 +1082,16 @@ async function route() {
   if (needsAccess()) {
     if (accessLoadedFor !== user.id) await loadAccess().catch(() => {});
     if (!accessOpen()) {
-      navigation.innerHTML = '<a href="#signout">로그아웃</a>';
+      navigation.innerHTML = '<span class="nav-links"><a href="#signout" title="로그아웃">Log out</a></span>';
       return gate();
     }
     autoRequest = false;
   }
-  navigation.innerHTML = courses.map((title, index) => '<a class="key" href="' + path(index) + '"' +
-    (view === 'course' && course === index ? ' aria-current="page"' : '') + '>' + title + '</a>').join('') +
-    navigationTail();
+  navigation.innerHTML = '<div class="plate">' + menuNames.map((title, index) => '<a class="pkey' +
+    (catalog[index]?.some(item => samples[index]?.[item.source]) ? '' : ' is-off') + '" href="' + path(index) + '" title="' + courses[index] + '"' +
+    (view === 'course' && course === index ? ' aria-current="page"' : '') + '><i aria-hidden="true"></i>' + title + '</a>').join('') +
+    '</div>' + navigationTail();
+  if (view === 'settings') return settings();
   if (view === 'teacher' && user.role === 'teacher') return teacher(section);
   if (view === 'course' && course >= 0 && course < courses.length) {
     if (course !== 2 && number) return solve(course, Number(number));
