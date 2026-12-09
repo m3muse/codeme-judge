@@ -796,7 +796,7 @@ async function teacher(section) {
       escape(student.birthday) + '</td><td>' + ({ pending: '승인 대기', approved: '승인', withdrawn: '탈퇴' })[student.status] +
       '</td><td class="number">' + progressCell(student, 0) + '</td><td class="number">' + progressCell(student, 1) +
       '</td><td><button class="key" data-student="' + student.id + '" data-next="' + (student.status === 'approved' ? 'withdrawn' : 'approved') +
-      '">' + ({ pending: '승인하기', approved: '탈퇴시키기', withdrawn: '복구시키기' })[student.status] + '</button></td></tr>').join('') +
+      '">' + ({ pending: '승인하기', approved: '탈퇴 시키기', withdrawn: '복구 시키기' })[student.status] + '</button></td></tr>').join('') +
     '</tbody></table></div><hr><h2>오답 순위</h2><p>승인된 학생의 오답 제출이 많은 문제를 최대 10개 표시해요.</p>' +
     (progress ? wrongRanking(progress.wrong) : '<p>진도와 오답 기록을 불러오지 못했어요. 페이지를 새로고침해 주세요.</p>') +
     '<hr><details><summary>두 학생 비교</summary><div data-student-comparison></div></details>' +
@@ -818,7 +818,7 @@ async function teacher(section) {
   }
   for (const button of panel.querySelectorAll('[data-student], [data-accept]')) button.addEventListener('click', async () => {
     if (button.dataset.next === 'withdrawn' && !confirm(button.dataset.name + ' 학생을 탈퇴시킬까요?\n\n' +
-      '탈퇴하면 이 학생은 로그인할 수 없어요.\n기록은 남아 있어서 나중에 [복구시키기]로 되돌릴 수 있어요.')) return;
+      '탈퇴하면 이 학생은 로그인할 수 없어요.\n기록은 남아 있어서 나중에 [복구 시키기]로 되돌릴 수 있어요.')) return;
     button.disabled = true;
     try {
       if (button.dataset.student) {
