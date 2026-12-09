@@ -919,7 +919,7 @@ function gate() {
   display('<div class="split entry">' + intro() + '<section class="desk access-gate"><h2>' +
     (ended ? '수업 시간이 끝났어요' : '선생님 허락을 기다리고 있어요') + '</h2><p>' +
     (ended ? '다음 수업에서 선생님이 허락하면 이어서 풀 수 있어요. 지금까지 쓴 코드는 저장돼 있어요.'
-      : '선생님이 허락하면 이 화면이 바로 열려요. 허락받으면 2시간 동안 문제를 풀 수 있어요.') +
+      : '선생님이 허락하면 이 화면이 바로 열려요.') +
     '</p><p class="hint" role="status"></p><div class="actions"><button class="key primary" type="button" data-request>' +
     (ended ? '다시 입장 요청' : '입장 요청 다시 보내기') + '</button><a class="key" href="#signout">로그아웃</a></div></section></div>');
   const status = screen.querySelector('.access-gate [role="status"]');
