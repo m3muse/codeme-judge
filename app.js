@@ -999,6 +999,8 @@ function renderRequests() {
     }).join('');
   if (active.length && !classClock) classClock = setInterval(tickClassClock, 1000);
   for (const button of accessBar.querySelectorAll('[data-access]')) button.addEventListener('click', async () => {
+    if (button.dataset.access === 'end' && !confirm(button.dataset.name + ' 학생의 수업을 끝낼까요?\n\n' +
+      '학생 화면이 바로 잠겨서 더 풀 수 없어요.\n지금까지 쓴 코드는 저장돼 있고, 학생이 다시 로그인하면 입장 요청을 보낼 수 있어요.')) return;
     button.disabled = true;
     try {
       await request('/rest/v1/rpc/set_class_access', { method: 'POST', body: { target: button.dataset.target, action: button.dataset.access } });
