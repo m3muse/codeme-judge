@@ -1,0 +1,40 @@
+# Supabase 무료 프로젝트는 7일 동안 DB 사용이 없으면 일시 정지된다.
+# 이틀마다 익명 RPC(taken_names)로 실제 DB 조회를 한 번 보내 깨워 둔다.
+# 실패하면(프로젝트가 이미 멈췄거나 주소·키가 바뀜) 실행이 빨간색이 되고 GitHub가 메일로 알린다.
+# GitHub는 공개 저장소에 60일 동안 활동이 없으면 예약 실행을 끈다. 마지막 단계에서 이 워크플로를 다시 켜서 막는다.
+name: Keep Supabase awake
+
+on:
+  schedule:
+    - cron: '17 3 */2 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Query the database
+        run: |
+          url=$(grep -o "https://[a-z0-9]*\.supabase\.co" config.js | head -1)
+          key=$(grep -o "sb_publishable_[A-Za-z0-9_-]*" config.js | head -1)
+          for attempt in 1 2 3; do
+            code=$(curl -s -o /tmp/out -w '%{http_code}' -X POST "$url/rest/v1/rpc/taken_names" \
+              -H "apikey: $key" -H "Content-Type: application/json" \
+              -d '{"candidates":["keepalive_ping"]}')
+            echo "attempt $attempt: HTTP $code $(cat /tmp/out)"
+            [ "$code" = 200 ] && exit 0
+            sleep 30
+          done
+          echo "::error::Supabase did not answer. The project may be paused: open the Supabase dashboard and restore it."
+          exit 1
+      - name: Keep this schedule enabled
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/keepalive.yml/enable"
