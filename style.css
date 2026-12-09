@@ -176,7 +176,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 14px/1.55 var(--mono
 .nav-links { display: flex; gap: 16px; }
 .nav-links a { font-size: 14px; text-decoration: none; }
 .nav-links a:hover { text-decoration: underline; }
-/* 올림: 마우스를 올렸거나 문제 목록을 펼친 키 */
+/* 올림: 마우스를 올렸거나 문제 목록을 펼친 키. 선택·준비 중 키에는 걸지 않아 클릭하는 순간 선택 색이 보인다(선택+올림은 테마마다 따로) */
 /* A 리소 인쇄: 코랄 종이에 라르고 파랑 잉크 한 색, 고르면 잉크가 차고 그림자가 눌림 */
 [data-theme="a"] .mast { --mast-line: #2349b440; background: #f8dcd4; }
 [data-theme="a"] .logo .l3 { color: #8c6510; }
@@ -184,8 +184,9 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 14px/1.55 var(--mono
 [data-theme="a"] .brand small, [data-theme="a"] .nav-links a { color: #2349b4; }
 [data-theme="a"] .nav-links a { font-weight: 600; }
 [data-theme="a"] .pkey { border: 2px solid #2349b4; border-radius: 4px; background: #f8dcd4; color: #2349b4; box-shadow: 4px 4px 0 #2349b4; }
-[data-theme="a"] :is(.pkey:hover, .problem-menu[open] > .pkey) { background: #f1c4b8; box-shadow: 2px 2px 0 #2349b4; }
+[data-theme="a"] :is(.pkey:hover, .problem-menu[open] > .pkey):not([aria-current], .is-off) { background: #f1c4b8; box-shadow: 2px 2px 0 #2349b4; }
 [data-theme="a"] .pkey[aria-current] { background: #2349b4; color: #f8dcd4; box-shadow: none; }
+[data-theme="a"] .pkey[aria-current]:hover { background: #1d3a93; border-color: #1d3a93; }
 [data-theme="a"] .pkey.is-off { border-style: dashed; border-color: #6c7fb8; background: transparent; color: #4f65a3; box-shadow: none; }
 /* B 청사진: 라르고 블루 모눈 위에 선으로 그린 키, 고른 키만 미색 종이 라벨 (기본 테마) */
 [data-theme="b"] .mast { --mast-line: #142c73; background: linear-gradient(#ffffff12 1px, transparent 1px) 0 0 / 16px 16px, linear-gradient(90deg, #ffffff12 1px, transparent 1px) 0 0 / 16px 16px, #2349b4; }
@@ -198,8 +199,9 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 14px/1.55 var(--mono
 [data-theme="b"] .logo .l6 { color: #ff9580; }
 [data-theme="b"] .brand small, [data-theme="b"] .nav-links a { color: #c9d6fa; }
 [data-theme="b"] .pkey { border: 1px solid #f4f2ec; border-radius: 2px; background: #f4f2ec; color: #1d3a93; }
-[data-theme="b"] :is(.pkey:hover, .problem-menu[open] > .pkey) { background: #ffffff; border-color: #f2b21b; }
+[data-theme="b"] :is(.pkey:hover, .problem-menu[open] > .pkey):not([aria-current], .is-off) { background: #fde7a6; border-color: #f2b21b; }
 [data-theme="b"] .pkey[aria-current] { background: #f2b21b; border-color: #f2b21b; color: #1d3a93; }
+[data-theme="b"] .pkey[aria-current]:hover { background: #f6c244; border-color: #f6c244; }
 [data-theme="b"] .pkey.is-off { border-style: dashed; border-color: #c9d6fa; background: #ffffff1f; color: #c9d6fa; }
 /* C 항공 우편: 하늘색 봉투에 흰 우표 키, 고른 키에 빨강·파랑 항공 우편 테 */
 [data-theme="c"] .mast { --mast-line: #2349b433; background: #dcebf8; }
@@ -207,8 +209,9 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 14px/1.55 var(--mono
 [data-theme="c"] .brand small, [data-theme="c"] .nav-links a { color: #3e5064; }
 [data-theme="c"] .pkey { border: 4px solid transparent; border-radius: 6px; background: #f7fafd padding-box; color: #1c1c1e; }
 /* 테두리 두께가 바뀌어도 키 폭이 그대로이게 안쪽 여백을 같이 바꾼다 (4+10 = 2+12) */
-[data-theme="c"] :is(.pkey:hover, .problem-menu[open] > .pkey) { border: 2px solid #2349b4; padding: 0 12px; }
+[data-theme="c"] :is(.pkey:hover, .problem-menu[open] > .pkey):not([aria-current], .is-off) { border: 2px solid #2349b4; padding: 0 12px; }
 [data-theme="c"] .pkey[aria-current] { border: 4px solid transparent; padding: 0 10px; background: linear-gradient(#fffdf7, #fffdf7) padding-box, repeating-linear-gradient(-45deg, #d7301f 0 6px, #fffdf7 6px 9px, #2349b4 9px 15px, #fffdf7 15px 18px) border-box; }
+[data-theme="c"] .pkey[aria-current]:hover { background: linear-gradient(#fff1cf, #fff1cf) padding-box, repeating-linear-gradient(-45deg, #d7301f 0 6px, #fffdf7 6px 9px, #2349b4 9px 15px, #fffdf7 15px 18px) border-box; }
 [data-theme="c"] .pkey.is-off { border: 2px dashed #8ea6c2; padding: 0 12px; background: #eaf2fa; color: #4f6885; }
 /* D 신시사이저 키: 차콜 몸체에 미색 키캡, 고른 키는 눌린 오렌지 키캡, 밑단에 템포 6색 띠 */
 [data-theme="d"] .mast { --mast-line: transparent; background: #2b2d31; }
@@ -223,8 +226,9 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 14px/1.55 var(--mono
 [data-theme="d"] .brand small, [data-theme="d"] .nav-links a { color: #a9acb2; }
 /* 키가 32px라 그림자는 3px (디자이너 명세: 4px가 커 보이면 3px) */
 [data-theme="d"] .pkey { border-radius: 6px; background: #d9d7d0; color: #1c1c1e; box-shadow: 0 3px 0 #8e8c86; }
-[data-theme="d"] :is(.pkey:hover, .problem-menu[open] > .pkey) { background: #f4f2ec; box-shadow: 0 3px 0 #a9a7a0; }
+[data-theme="d"] :is(.pkey:hover, .problem-menu[open] > .pkey):not([aria-current], .is-off) { background: #f4f2ec; box-shadow: 0 3px 0 #a9a7a0; }
 [data-theme="d"] .pkey[aria-current] { background: #ff4f1a; color: #1c1c1e; box-shadow: 0 1px 0 #9e2c0c, inset 0 2px 0 #1c1c1e33; }
+[data-theme="d"] .pkey[aria-current]:hover { background: #ff6a3d; }
 [data-theme="d"] .pkey.is-off { background: #36393e; color: #9a9da4; box-shadow: inset 0 2px 0 #1f2124; }
 /* 설정 화면: 테마 카드 */
 .theme-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); gap: 12px; margin-top: 16px; }
