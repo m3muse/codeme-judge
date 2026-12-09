@@ -1,4 +1,5 @@
-import { accessToken, connected, schools, cleanName, cleanId, validId, signup, login, logout, currentUser, request } from './account.js';
+import { accessToken, connected, schools, schoolName, cleanName, cleanEmail, validEmail, passwordMin, signup, login, logout, currentUser, request } from './account.js';
+import { mascot, startMascots } from './mascot.js';
 import { supabaseUrl, supabasePublishableKey } from './config.js';
 import { samples } from './problems.js';
 import { grade } from './judge.js';
@@ -38,75 +39,75 @@ function alertText(element, text) {
   element.hidden = !text;
 }
 
+const eyeIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>' +
+  '<path class="eye-slash" d="M4 20 20 4"/></svg>';
+
+function secretField(label, name, autocomplete, extra = '') {
+  return '<label><span>' + label + '</span><span class="secret"><input name="' + name + '" type="password" autocomplete="' + autocomplete + '" ' + extra + 'required>' +
+    '<button class="eye" type="button" aria-label="비밀번호 보기" aria-pressed="false">' + eyeIcon + '</button></span></label>';
+}
+
 function entry(mode) {
   const signupMode = mode === 'signup';
   if (mode === 'waiting') {
-    display('<div class="split entry">' + intro() + '<section class="desk"><h2>가입 신청 완료!</h2>' +
+    display('<div class="entry solo">' + mascot('mascot entry-cat') + '<section class="desk"><h2>가입 신청 완료!</h2>' +
       '<p>선생님이 가입 승인을 해야 로그인이 가능해집니다.</p><a class="key primary" href="#login">로그인으로 돌아가기</a></section></div>');
     screen.querySelector('a').addEventListener('click', () => {
       if (user?.status !== 'approved') { user = null; void logout().catch(() => {}); }
     });
     return;
   }
-  const fields = signupMode ? '<label>생일<input name="birthday" type="date" required></label>' +
-    '<label>학교<select name="school" required><option value="">학교를 선택하세요</option>' +
-    schools.map(school => '<option>' + school + '</option>').join('') + '</select></label>' : '';
-  display('<div class="split entry">' + intro() + '<section class="desk"><nav class="tabs" aria-label="계정 메뉴">' +
-    '<a href="#login"' + (signupMode ? '' : ' aria-current="page"') + '>로그인</a><a href="#signup"' +
-    (signupMode ? ' aria-current="page"' : '') + '>가입</a></nav>' +
-    '<form><label>아이디<input name="loginId" maxlength="20" autocomplete="username" autocapitalize="off" spellcheck="false" required>' +
-    (signupMode ? '<small>영문·숫자·_ 4~20자</small>' : '') + '</label>' +
-    (signupMode ? '<label>이름<input name="name" maxlength="120" autocomplete="name" required></label>' : '') + fields +
-    '<label>비밀번호<input name="password" type="password" autocomplete="' + (signupMode ? 'new-password' : 'current-password') +
-    '" ' + (signupMode ? 'minlength="6" ' : '') + 'required></label>' +
-    (signupMode ? '<label>비밀번호 확인<input name="confirmation" type="password" autocomplete="new-password" required></label>' : '') +
-    '<p class="error" role="alert" hidden></p><div class="actions suggestions" hidden></div>' +
+  const tabs = '<nav class="tabs" aria-label="계정 메뉴"><a href="#login"' + (signupMode ? '' : ' aria-current="page"') + '>로그인</a><a href="#signup"' +
+    (signupMode ? ' aria-current="page"' : '') + '>가입</a></nav>';
+  const email = '<label>이메일<input name="email" type="email" maxlength="254" autocomplete="' + (signupMode ? 'email' : 'username') +
+    '" autocapitalize="off" spellcheck="false" required></label>';
+  const form = signupMode
+    ? email + '<label>이름<input name="name" maxlength="120" autocomplete="name" required></label>' +
+      '<div class="pair"><label>생일<input name="birthday" type="date" required></label>' +
+      '<label>학교<select name="school" required><option value="">선택하세요</option>' +
+      schools.map(school => '<option value="' + school + '">' + schoolName(school) + '</option>').join('') + '</select></label></div>' +
+      '<div class="pair">' + secretField('비밀번호 <small>4자 이상</small>', 'password', 'new-password', 'minlength="' + passwordMin + '" ') +
+      secretField('비밀번호 확인', 'confirmation', 'new-password') + '</div>'
+    : email + secretField('비밀번호', 'password', 'current-password');
+  const desk = '<section class="desk">' + tabs + '<form>' + form +
+    '<p class="error" role="alert" hidden></p>' +
     '<button class="key primary">' + (signupMode ? '가입 신청' : '로그인') + '</button></form>' +
-    (!connected ? '<a class="preview-link" href="#preview">학생 화면 미리보기</a>' : '') + '</section></div>');
-  const form = screen.querySelector('form');
-  if (signupMode) form.elements.birthday.max = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Shanghai' });
-  form.addEventListener('submit', async event => {
+    (!connected ? '<a class="preview-link" href="#preview">학생 화면 미리보기</a>' : '') + '</section>';
+  display(signupMode ? '<div class="entry solo">' + mascot('mascot entry-cat') + desk + '</div>'
+    : '<div class="split entry">' + intro() + desk + '</div>');
+  const formElement = screen.querySelector('form');
+  if (signupMode) formElement.elements.birthday.max = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Shanghai' });
+  formElement.addEventListener('click', event => {
+    const eye = event.target.closest('.eye');
+    if (!eye) return;
+    const input = eye.previousElementSibling;
+    const shown = input.type === 'password';
+    input.type = shown ? 'text' : 'password';
+    eye.setAttribute('aria-pressed', String(shown));
+    eye.setAttribute('aria-label', shown ? '비밀번호 가리기' : '비밀번호 보기');
+  });
+  formElement.addEventListener('submit', async event => {
     event.preventDefault();
-    const values = Object.fromEntries(new FormData(form));
-    const errorText = form.querySelector('[role="alert"]');
-    const choices = form.querySelector('.suggestions');
-    choices.replaceChildren();
-    choices.hidden = true;
-    values.loginId = cleanId(values.loginId);
-    if (!values.loginId) return alertText(errorText, '아이디를 입력해 주세요.');
-    if (signupMode && !validId(values.loginId)) return alertText(errorText, '아이디는 영문·숫자·_ 4~20자로 만들어 주세요.');
+    const values = Object.fromEntries(new FormData(formElement));
+    const errorText = formElement.querySelector('[role="alert"]');
+    values.email = cleanEmail(values.email);
+    if (!validEmail(values.email)) return alertText(errorText, '이메일을 확인해 주세요.');
     if (signupMode) {
       values.name = cleanName(values.name);
       if (!values.name) return alertText(errorText, '이름을 입력해 주세요.');
+      if (values.password.length < passwordMin) return alertText(errorText, '비밀번호는 4자 이상으로 만들어 주세요.');
+      if (values.password !== values.confirmation) return alertText(errorText, '비밀번호가 서로 달라요.');
     }
-    if (signupMode && values.password !== values.confirmation) return alertText(errorText, '비밀번호가 서로 달라요.');
     alertText(errorText, '');
-    const button = form.querySelector('button');
+    const button = formElement.querySelector('button.primary');
     button.disabled = true;
     try {
       if (signupMode) {
         const result = await signup(values);
-        if (result.suggestions) {
-          alertText(errorText, '이미 사용 중인 아이디예요. 추천 아이디를 선택하거나 다른 아이디를 입력해 주세요.');
-          for (const loginId of result.suggestions) {
-            const choice = document.createElement('button');
-            choice.className = 'key';
-            choice.type = 'button';
-            choice.textContent = loginId;
-            choice.addEventListener('click', () => {
-              form.elements.loginId.value = loginId;
-              form.elements.loginId.focus();
-              choices.hidden = true;
-              alertText(errorText, '');
-            });
-            choices.append(choice);
-          }
-          choices.hidden = !result.suggestions.length;
-          return;
-        }
+        if (result.taken) return alertText(errorText, '이미 가입한 이메일이에요. 로그인해 주세요.');
         location.hash = 'waiting';
       } else {
-        user = await login(values.loginId, values.password);
+        user = await login(values.email, values.password);
         if (!user) throw new Error('학생 계정을 확인할 수 없어요.');
         if (user.status === 'withdrawn') {
           user = null;
@@ -117,7 +118,7 @@ function entry(mode) {
         location.hash = user.status === 'approved' ? 'home' : 'waiting';
       }
     } catch (error) {
-      alertText(errorText, error.code === 'invalid_credentials' ? '아이디 또는 비밀번호를 확인해 주세요.' : error.message);
+      alertText(errorText, error.code === 'invalid_credentials' ? '이메일 또는 비밀번호를 확인해 주세요.' : error.message);
     } finally {
       button.disabled = false;
     }
@@ -125,8 +126,7 @@ function entry(mode) {
 }
 
 function intro() {
-  return '<div class="intro"><img src="./cat.png" alt="CODE ME 고양이" width="76" height="76">' +
-    '<h1>파이썬 좀 치냐?<span>드루와.</span></h1></div>';
+  return '<div class="intro">' + mascot('mascot intro-cat') + '<h1>파이썬 좀 치냐?<span>드루와.</span></h1></div>';
 }
 
 function attempts(key) {
@@ -593,14 +593,14 @@ function studentBadge(solved, attempted) {
   return '<span class="problem-badge' + style + '">' + label + '</span>';
 }
 
-// 선생님 화면: 같은 이름을 구별하도록 이름 옆에 아이디를 함께 보여 준다.
+// 선생님 화면: 같은 이름을 구별하도록 이름 옆에 이메일을 함께 보여 준다.
 function who(profile) {
   return escape(profile?.name) + (profile?.login_id ? ' <small class="login-id">(' + escape(profile.login_id) + ')</small>' : '');
 }
 
 function studentOptions(students) {
   return students.map(student => '<option value="' + escape(student.id) + '">' + escape(student.name) +
-    (student.login_id ? ' (' + escape(student.login_id) + ')' : '') + ' · ' + escape(student.school) + '</option>').join('');
+    (student.login_id ? ' (' + escape(student.login_id) + ')' : '') + ' · ' + escape(schoolName(student.school)) + '</option>').join('');
 }
 
 function compareStudents(section, students, progress) {
@@ -790,9 +790,9 @@ async function teacher(section) {
     return solved + ' / ' + catalog[index].length;
   };
   panel.innerHTML = '<h1>학생 관리</h1><p role="status"></p><div class="table-wrap"><table class="student-table"><thead><tr>' +
-    '<th scope="col">학생 이름</th><th scope="col">아이디</th><th scope="col">학교</th><th scope="col">생일</th><th scope="col">상태</th>' +
+    '<th scope="col">학생 이름</th><th scope="col">이메일</th><th scope="col">학교</th><th scope="col">생일</th><th scope="col">상태</th>' +
     '<th class="number" scope="col">기초 진도</th><th class="number" scope="col">알고리즘 I 진도</th><th scope="col">관리</th></tr></thead><tbody>' +
-    students.map(student => '<tr><td>' + escape(student.name) + '</td><td>' + escape(student.login_id ?? '') + '</td><td>' + escape(student.school) + '</td><td>' +
+    students.map(student => '<tr><td>' + escape(student.name) + '</td><td>' + escape(student.login_id ?? '') + '</td><td>' + escape(schoolName(student.school)) + '</td><td>' +
       escape(student.birthday) + '</td><td>' + ({ pending: '승인 대기', approved: '승인', withdrawn: '탈퇴' })[student.status] +
       '</td><td class="number">' + progressCell(student, 0) + '</td><td class="number">' + progressCell(student, 1) +
       '</td><td><button class="key" data-student="' + student.id + '" data-next="' + (student.status === 'approved' ? 'withdrawn' : 'approved') +
@@ -1049,6 +1049,7 @@ async function init() {
     loadDemo();
   }
   await loadStudentData();
+  startMascots();
   window.addEventListener('hashchange', () => void route().catch(showError));
   await route();
 }

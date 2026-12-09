@@ -1,8 +1,10 @@
 create table public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
-  login_id text not null unique check (login_id ~ '^[a-z0-9_]{4,20}$'),
+  login_id text not null unique constraint profiles_login_id_check
+    check (char_length(login_id) <= 254 and login_id ~ '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$'),
   name text not null check (char_length(name) between 1 and 120),
-  school text not null check (school in ('BIBA','BSB','BWYA','DULWICH','ISB','KISB','WAB','YCIS','LOCAL')),
+  school text not null constraint profiles_school_check
+    check (school in ('BIBA','BSB','BWYA','DULWICH','ISB','KISB','WAB','YCIS','LOCAL','NONE')),
   birthday date not null check (birthday <= current_date),
   status text not null default 'pending' check (status in ('pending','approved','withdrawn')),
   role text not null default 'student' check (role in ('student','teacher'))
@@ -50,7 +52,7 @@ language plpgsql security definer set search_path = ''
 as $$
 begin
   insert into public.profiles(id, login_id, name, school, birthday)
-  values (new.id, lower(btrim(new.raw_user_meta_data->>'login_id')), btrim(new.raw_user_meta_data->>'name'),
+  values (new.id, lower(btrim(new.email)), btrim(new.raw_user_meta_data->>'name'),
           new.raw_user_meta_data->>'school',
           (new.raw_user_meta_data->>'birthday')::date);
   return new;
