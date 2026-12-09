@@ -108,6 +108,7 @@ function entry(mode) {
         location.hash = 'waiting';
       } else {
         user = await login(values.email, values.password);
+        autoRequest = true;
         if (!user) throw new Error('학생 계정을 확인할 수 없어요.');
         if (user.status === 'withdrawn') {
           user = null;
@@ -840,6 +841,9 @@ async function teacher(section) {
 // 학생은 로그인하면 입장 요청을 보내고, 선생님이 허락한 2시간 동안만 문제를 푼다.
 // 선생님 화면 위쪽 막대에 요청·수업 중 학생이 뜬다. 실시간 알림 + 15초 주기 확인.
 let access = { allowedUntil: 0, requestedAt: 0 };
+// 로그인하거나 페이지를 새로 열면 지난 수업이 끝났어도 입장 요청을 자동으로 보낸다.
+// 공부하는 도중 수업이 끝나 잠긴 화면에서는 저절로 다시 요청하지 않는다.
+let autoRequest = true;
 let accessLoadedFor;
 let accessWatch;
 let accessTimer;
@@ -938,7 +942,8 @@ function gate() {
     }
   }
   button.addEventListener('click', () => void send());
-  if (!ended) void send();
+  if (!ended || autoRequest) void send();
+  autoRequest = false;
 }
 
 // 수업 시작부터 지난 시간(시:분:초). 허락하면 끝나는 시각을 '지금 + 2시간'으로 저장하므로 거기서 2시간을 뺀 때가 시작이다.
@@ -1045,6 +1050,7 @@ async function route() {
       navigation.innerHTML = '<a href="#signout">로그아웃</a>';
       return gate();
     }
+    autoRequest = false;
   }
   navigation.innerHTML = courses.map((title, index) => '<a class="key" href="' + path(index) + '"' +
     (view === 'course' && course === index ? ' aria-current="page"' : '') + '>' + title + '</a>').join('') +
