@@ -105,7 +105,7 @@ function entry(mode) {
       if (signupMode) {
         const result = await signup(values);
         if (result.taken) return alertText(errorText, '이미 가입한 이메일이에요. 로그인해 주세요.');
-        location.hash = 'waiting';
+        if (location.hash === '#waiting') entry('waiting'); else location.hash = 'waiting';
       } else {
         user = await login(values.email, values.password);
         autoRequest = true;
@@ -116,7 +116,12 @@ function entry(mode) {
           throw new Error('이 계정은 현재 사용할 수 없어요.');
         }
         await loadStudentData();
-        location.hash = user.status === 'approved' ? 'home' : 'waiting';
+        // 로그인 화면이 #home·#teacher·문제 주소에 떠 있었으면 그 화면으로, 아니면 홈(또는 대기)으로 간다.
+        // 주소가 그대로면 hashchange가 안 일어나므로 직접 다시 그린다.
+        const here = location.hash.slice(1).split('/')[0];
+        const stay = user.status === 'approved' && here && !['login', 'signup', 'waiting', 'signout'].includes(here);
+        const target = stay ? location.hash : '#' + (user.status === 'approved' ? 'home' : 'waiting');
+        if (location.hash === target) await route(); else location.hash = target;
       }
     } catch (error) {
       alertText(errorText, error.code === 'invalid_credentials' ? '이메일 또는 비밀번호를 확인해 주세요.' : error.message);
