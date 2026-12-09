@@ -150,8 +150,8 @@ function home() {
 
 function problemState(course, source) {
   const key = course + ':' + source;
-  const state = hasAccepted(key) ? '정답' : attempts(key).length ? '시도함' : samples[course][source] ? '미풀이' : '준비 중';
-  const badgeClass = state === '정답' ? ' is-accepted' : state === '시도함' ? ' is-attempted' : '';
+  const state = hasAccepted(key) ? '✓ 해결' : attempts(key).length ? '도전 중' : samples[course][source] ? '새 문제' : '준비 중';
+  const badgeClass = state === '✓ 해결' ? ' is-accepted' : state === '도전 중' ? ' is-attempted' : '';
   return '<span class="problem-badge' + badgeClass + '">' + state + '</span>';
 }
 
@@ -189,8 +189,10 @@ function list(course) {
   const rows = catalog[course].map(({ source, title }, index) => {
     const key = course + ':' + source;
     const open = samples[course][source];
-    const stats = summary[key];
-    const rate = stats?.submissions ? Math.round(1000 * stats.accepted / stats.submissions) / 10 + '%' : '–';
+    // 내 성공률: 내 정답 제출 수 ÷ 내 전체 제출 수 (다른 학생·선생님 기록은 섞지 않는다)
+    const mine = attempts(key);
+    const right = mine.filter(row => row.verdict === 'accepted').length;
+    const rate = mine.length ? Math.round(1000 * right / mine.length) / 10 + '% <small class="rate-count">(' + right + '/' + mine.length + ')</small>' : '–';
     return '<tr><td class="problem-status">' + problemState(course, source) + '</td>' +
       '<td class="number">' + (index + 1) + '</td><td class="problem-title">' +
       (open ? '<a href="' + path(course, index + 1) + '">' + escape(title) + '</a>' : escape(title)) +
@@ -198,7 +200,7 @@ function list(course) {
   }).join('');
   display('<section class="paper"><h1>' + courses[course] + '</h1><div class="table-wrap"><table class="problem-list"><thead><tr>' +
     '<th class="problem-status" scope="col">내 상태</th><th class="number" scope="col">번호</th>' +
-    '<th scope="col">문제 제목</th><th class="number" scope="col">성공률</th>' +
+    '<th scope="col">문제 제목</th><th class="number" scope="col">내 성공률</th>' +
     '</tr></thead><tbody>' + rows + '</tbody></table></div></section>');
 }
 
@@ -588,7 +590,7 @@ async function teacherProgress(students) {
 }
 
 function studentBadge(solved, attempted) {
-  const label = solved ? '정답' : attempted ? '시도함' : '미풀이';
+  const label = solved ? '✓ 해결' : attempted ? '도전 중' : '새 문제';
   const style = solved ? ' is-accepted' : attempted ? ' is-attempted' : '';
   return '<span class="problem-badge' + style + '">' + label + '</span>';
 }
@@ -939,9 +941,23 @@ function gate() {
   if (!ended) void send();
 }
 
-function timeLeft(until) {
-  const minutes = Math.max(0, Math.ceil((Date.parse(until) - Date.now()) / 60000));
-  return (minutes >= 60 ? Math.floor(minutes / 60) + '시간 ' : '') + (minutes % 60) + '분';
+// 수업 시작부터 지난 시간(시:분:초). 허락하면 끝나는 시각을 '지금 + 2시간'으로 저장하므로 거기서 2시간을 뺀 때가 시작이다.
+const classLength = 2 * 3600000;
+let classClock;
+
+function elapsed(start) {
+  const seconds = Math.max(0, Math.floor((Date.now() - start) / 1000));
+  const two = number => String(number).padStart(2, '0');
+  return Math.floor(seconds / 3600) + ':' + two(Math.floor(seconds / 60) % 60) + ':' + two(seconds % 60);
+}
+
+function tickClassClock() {
+  const timers = accessBar.querySelectorAll('.class-timer');
+  if (!timers.length) { clearInterval(classClock); classClock = undefined; return; }
+  for (const timer of timers) {
+    if (Date.now() >= Number(timer.dataset.end)) { renderRequests(); return; }
+    timer.textContent = elapsed(Number(timer.dataset.start));
+  }
 }
 
 async function refreshRequests() {
@@ -967,9 +983,14 @@ function renderRequests() {
     '</strong> 입장 요청 · ' + clockTime(row.requested_at) + '</span><span class="actions">' +
     '<button class="key primary" type="button" data-access="allow" data-target="' + row.user_id + '">허락</button>' +
     '<button class="key" type="button" data-access="deny" data-target="' + row.user_id + '">거절</button></span></div>').join('') +
-    active.map(row => '<div class="access-row"><span><strong>' + who(row.profiles) + '</strong> 수업 중 · ' +
-      timeLeft(row.allowed_until) + ' 남음</span><span class="actions"><button class="key" type="button" data-access="end" data-target="' +
-      row.user_id + '">수업 끝</button></span></div>').join('');
+    active.map(row => {
+      const end = Date.parse(row.allowed_until);
+      return '<div class="access-row is-class"><span><strong>' + escape(row.profiles?.name) + '</strong> 학생 수업 중 · ' +
+        '<span class="class-timer" data-start="' + (end - classLength) + '" data-end="' + end + '">' + elapsed(end - classLength) + '</span>' +
+        '</span><span class="actions"><button class="key small" type="button" data-access="end" data-target="' +
+        row.user_id + '">수업 끝</button></span></div>';
+    }).join('');
+  if (active.length && !classClock) classClock = setInterval(tickClassClock, 1000);
   for (const button of accessBar.querySelectorAll('[data-access]')) button.addEventListener('click', async () => {
     button.disabled = true;
     try {

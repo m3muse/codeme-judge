@@ -226,6 +226,9 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 14px/1.55 var(--mono
 .access-bar { max-width: 1250px; margin: 12px auto 0; padding: 0 clamp(15px, 4vw, 37px); display: grid; gap: 6px; }
 .access-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 14px;
   padding: 8px 12px; border: 1px solid var(--line); border-radius: 6px; background: #f9fbf8; }
+.class-timer { font-family: var(--mono); font-variant-numeric: tabular-nums; font-weight: 700; color: var(--deep); }
+.access-row .key.small { padding: 4px 10px; font-size: 13px; min-height: 0; }
+.rate-count { color: var(--muted); font-size: 12px; font-weight: 500; }
 .access-row.is-request { background: #fff4e6; border-color: #ed8008; }
 .access-row .actions { display: flex; gap: 6px; }
 .access-gate .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }

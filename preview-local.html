@@ -2089,8 +2089,8 @@ function home() {
 
 function problemState(course, source) {
   const key = course + ':' + source;
-  const state = hasAccepted(key) ? '정답' : attempts(key).length ? '시도함' : samples[course][source] ? '미풀이' : '준비 중';
-  const badgeClass = state === '정답' ? ' is-accepted' : state === '시도함' ? ' is-attempted' : '';
+  const state = hasAccepted(key) ? '✓ 해결' : attempts(key).length ? '도전 중' : samples[course][source] ? '새 문제' : '준비 중';
+  const badgeClass = state === '✓ 해결' ? ' is-accepted' : state === '도전 중' ? ' is-attempted' : '';
   return '<span class="problem-badge' + badgeClass + '">' + state + '</span>';
 }
 
@@ -2128,8 +2128,10 @@ function list(course) {
   const rows = catalog[course].map(({ source, title }, index) => {
     const key = course + ':' + source;
     const open = samples[course][source];
-    const stats = summary[key];
-    const rate = stats?.submissions ? Math.round(1000 * stats.accepted / stats.submissions) / 10 + '%' : '–';
+    // 내 성공률: 내 정답 제출 수 ÷ 내 전체 제출 수 (다른 학생·선생님 기록은 섞지 않는다)
+    const mine = attempts(key);
+    const right = mine.filter(row => row.verdict === 'accepted').length;
+    const rate = mine.length ? Math.round(1000 * right / mine.length) / 10 + '% <small class="rate-count">(' + right + '/' + mine.length + ')</small>' : '–';
     return '<tr><td class="problem-status">' + problemState(course, source) + '</td>' +
       '<td class="number">' + (index + 1) + '</td><td class="problem-title">' +
       (open ? '<a href="' + path(course, index + 1) + '">' + escape(title) + '</a>' : escape(title)) +
@@ -2137,7 +2139,7 @@ function list(course) {
   }).join('');
   display('<section class="paper"><h1>' + courses[course] + '</h1><div class="table-wrap"><table class="problem-list"><thead><tr>' +
     '<th class="problem-status" scope="col">내 상태</th><th class="number" scope="col">번호</th>' +
-    '<th scope="col">문제 제목</th><th class="number" scope="col">성공률</th>' +
+    '<th scope="col">문제 제목</th><th class="number" scope="col">내 성공률</th>' +
     '</tr></thead><tbody>' + rows + '</tbody></table></div></section>');
 }
 
