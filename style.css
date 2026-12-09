@@ -189,18 +189,18 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 14px/1.55 var(--mono
 [data-theme="a"] .pkey.is-off { border-style: dashed; border-color: #6c7fb8; background: transparent; color: #4f65a3; box-shadow: none; }
 /* B 청사진: 라르고 블루 모눈 위에 선으로 그린 키, 고른 키만 미색 종이 라벨 (기본 테마) */
 [data-theme="b"] .mast { --mast-line: #142c73; background: linear-gradient(#ffffff12 1px, transparent 1px) 0 0 / 16px 16px, linear-gradient(90deg, #ffffff12 1px, transparent 1px) 0 0 / 16px 16px, #2349b4; }
-[data-theme="b"] .logo .l1 { color: #a9c0ff; }
-[data-theme="b"] .logo .l2 { color: #c9d6fa; }
+[data-theme="b"] .logo .l1 { color: #f4f2ec; }
+[data-theme="b"] .logo .l2 { color: #f4f2ec; }
 [data-theme="b"] .logo .l3 { color: #f2b21b; }
 [data-theme="b"] .logo .l4 { color: #f48a1c; }
 [data-theme="b"] .logo .lc { color: #eceae3; }
 [data-theme="b"] .logo .l5 { color: #ff8a66; }
 [data-theme="b"] .logo .l6 { color: #ff9580; }
 [data-theme="b"] .brand small, [data-theme="b"] .nav-links a { color: #c9d6fa; }
-[data-theme="b"] .pkey { border: 1px solid #c9d6fa; border-radius: 2px; background: #2349b4; color: #f4f2ec; }
-[data-theme="b"] :is(.pkey:hover, .problem-menu[open] > .pkey) { background: #3559c2; border-color: #f4f2ec; }
-[data-theme="b"] .pkey[aria-current] { background: #f4f2ec; border-color: #f4f2ec; color: #1d3a93; }
-[data-theme="b"] .pkey.is-off { border-style: dashed; border-color: #8fa3da; background: #2349b4; color: #a9b9e6; }
+[data-theme="b"] .pkey { border: 1px solid #f4f2ec; border-radius: 2px; background: #f4f2ec; color: #1d3a93; }
+[data-theme="b"] :is(.pkey:hover, .problem-menu[open] > .pkey) { background: #ffffff; border-color: #f2b21b; }
+[data-theme="b"] .pkey[aria-current] { background: #f2b21b; border-color: #f2b21b; color: #1d3a93; }
+[data-theme="b"] .pkey.is-off { border-style: dashed; border-color: #c9d6fa; background: #ffffff1f; color: #c9d6fa; }
 /* C 항공 우편: 하늘색 봉투에 흰 우표 키, 고른 키에 빨강·파랑 항공 우편 테 */
 [data-theme="c"] .mast { --mast-line: #2349b433; background: #dcebf8; }
 [data-theme="c"] .logo .l3 { color: #8c6510; }
@@ -209,7 +209,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 14px/1.55 var(--mono
 /* 테두리 두께가 바뀌어도 키 폭이 그대로이게 안쪽 여백을 같이 바꾼다 (4+10 = 2+12) */
 [data-theme="c"] :is(.pkey:hover, .problem-menu[open] > .pkey) { border: 2px solid #2349b4; padding: 0 12px; }
 [data-theme="c"] .pkey[aria-current] { border: 4px solid transparent; padding: 0 10px; background: linear-gradient(#fffdf7, #fffdf7) padding-box, repeating-linear-gradient(-45deg, #d7301f 0 6px, #fffdf7 6px 9px, #2349b4 9px 15px, #fffdf7 15px 18px) border-box; }
-[data-theme="c"] .pkey.is-off { border: 2px dashed #8ea6c2; padding: 0 12px; background: transparent; color: #5a7391; }
+[data-theme="c"] .pkey.is-off { border: 2px dashed #8ea6c2; padding: 0 12px; background: #eaf2fa; color: #4f6885; }
 /* D 신시사이저 키: 차콜 몸체에 미색 키캡, 고른 키는 눌린 오렌지 키캡, 밑단에 템포 6색 띠 */
 [data-theme="d"] .mast { --mast-line: transparent; background: #2b2d31; }
 [data-theme="d"] .mast::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: linear-gradient(90deg, #2349b4 0 16.66%, #4c74d2 16.66% 33.33%, #f2b21b 33.33% 50%, #f48a1c 50% 66.66%, #ff4f1a 66.66% 83.33%, #d7301f 83.33%); }
