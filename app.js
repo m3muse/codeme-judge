@@ -850,7 +850,8 @@ let accessTimer;
 let teacherAccess = [];
 const accessBar = Object.assign(document.createElement('section'), { className: 'access-bar', hidden: true });
 accessBar.setAttribute('aria-label', '입장 요청');
-screen.before(accessBar);
+// 입장 요청·수업 중 줄은 머리줄 안, 로고와 메뉴 사이 빈 곳에 둔다.
+document.querySelector('.mast .brand').after(accessBar);
 
 const needsAccess = () => connected && user && user !== preview && user.status === 'approved' && user.role === 'student';
 const accessOpen = () => !needsAccess() || access.allowedUntil > Date.now();
