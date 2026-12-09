@@ -921,7 +921,8 @@ function stopAccessWatch() {
 }
 
 function gate() {
-  const ended = access.allowedUntil > 0;
+  // 새로 로그인한 학생은 지난 수업이 끝났어도 '허락을 기다리는' 화면을 보고 요청이 바로 간다.
+  const ended = access.allowedUntil > 0 && !autoRequest;
   display('<div class="split entry">' + intro() + '<section class="desk access-gate"><h2>' +
     (ended ? '수업 시간이 끝났어요' : '선생님 허락을 기다리고 있어요') + '</h2><p>' +
     (ended ? '다음 수업에서 선생님이 허락하면 이어서 풀 수 있어요. 지금까지 쓴 코드는 저장돼 있어요.'
@@ -942,7 +943,7 @@ function gate() {
     }
   }
   button.addEventListener('click', () => void send());
-  if (!ended || autoRequest) void send();
+  if (!ended) void send();
   autoRequest = false;
 }
 
