@@ -396,8 +396,8 @@ const samples = [
     9: grammar('정수 a와 양의 정수 b가 공백으로 구분되어 입력돼요. a는 0 이상이에요.', 'a를 b로 나눈 몫과 나머지를 공백으로 구분해 출력하세요.', 'a, b = map(int, input().split())\nprint(*divmod(a, b))', '17 5', '0 2', '42 7', '3 4', '9 1', '1 1', '100 9', '11 3', '77 10', '149 11'),
     10: grammar('정수 a와 0 이상인 정수 n이 공백으로 구분되어 입력돼요.', 'a의 n제곱을 출력하세요.', 'a, n = map(int, input().split())\nprint(a ** n)', '2 10', '-3 3', '-3 4', '5 0', '0 2', '9 1'),
     11: grammar('초(second)가 0 이상인 정수로 입력돼요.', '분과 초를 구분해 예시처럼 출력하세요.', 'minutes, seconds = divmod(int(input()), 60)\nprint(f"{minutes}분 {seconds}초")', '125', '0', '59', '60', '3599', '3600'),
-    12: grammar('0 이상인 정수로 초가 입력돼요.', '시간:분:초를 출력하세요. 각 숫자 앞에 0을 채우지 마세요.', 'hours, rest = divmod(int(input()), 3600)\nminutes, seconds = divmod(rest, 60)\nprint(hours, minutes, seconds, sep=":")', '3725', '0', '59', '60', '3599', '86461'),
-    13: grammar('0 이상인 정수로 원의 반지름이 입력돼요. 원주율은 3.14로 계산해요.', '원의 넓이를 소수 둘째 자리까지 출력하세요.', 'radius = int(input())\nprint(f"{3.14 * radius ** 2:.2f}")', '2', '0', '1', '3', '10', '25'),
+    12: grammar('초(second)가 0 이상인 정수로 입력돼요.', '시간, 분, 초를 구분해 예시처럼 출력하세요.', 'hours, rest = divmod(int(input()), 3600)\nminutes, seconds = divmod(rest, 60)\nprint(f"{hours}시간 {minutes}분 {seconds}초")', '3725', '0', '59', '60', '3599', '86461'),
+    13: grammar('0 이상인 정수로 원의 반지름이 입력돼요. 원주율은 3.14로 계산해요.', '원의 넓이를 출력하세요.', 'radius = int(input())\nprint(3.14 * radius ** 2)', '2', '0', '1', '5', '10', '25'),
     14: grammar('섭씨 온도가 5의 배수인 정수로 입력돼요.', '섭씨 온도에 9를 곱해 5로 나눈 뒤 32를 더한 화씨 온도를 정수로 출력하세요.', 'print(int(input()) * 9 // 5 + 32)', '100', '0', '-40', '5', '-15', '35'),
     15: grammar('100 이상 999 이하인 정수가 입력돼요.', '백의 자리, 십의 자리, 일의 자리 숫자를 더해 출력하세요.', 'print(sum(map(int, input())))', '123', '100', '101', '390', '900', '999'),
     16: grammar('비어 있지 않은 문자열이 한 줄에 입력돼요.', '첫 글자와 마지막 글자를 공백 하나로 구분해 출력하세요.', 'text = input()\nprint(text[0], text[-1])', 'python', 'Z', '한글', 'Hello World', '1-2', 'ab'),
@@ -1509,7 +1509,7 @@ async function loadFile(name) { return name === 'catalog.json' ? [
     "2분 5초"
   ],
   "0:12": [
-    "1:2:5"
+    "1시간 2분 5초"
   ],
   "0:13": [
     "12.56"
