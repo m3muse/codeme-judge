@@ -2434,8 +2434,33 @@ function solve(course, number) {
     buttons.forEach(control => { control.disabled = true; });
     status.className = '';
     resultTitle.textContent = submit ? '채점 결과' : '실행 결과';
-    alertText(status, workerReady ? 'Python 실행 중…' : '파이썬 준비 중… 처음 한 번만 오래 걸려요');
     detail.replaceChildren();
+    // 처음 한 번 파이썬을 받는 동안 안내와 지난 시간을 보여 준다.
+    let setupNote = null;
+    let setupTimer;
+    if (workerReady) {
+      alertText(status, 'Python 실행 중…');
+    } else {
+      alertText(status, '파이썬 실행 환경을 준비하고 있어요 (처음 한 번만)');
+      setupNote = document.createElement('div');
+      setupNote.innerHTML = '<p class="hint">처음 채점할 때 이 브라우저에 파이썬을 설치해요. 인터넷 속도에 따라 1~3분 걸릴 수 있어요.</p>' +
+        '<p class="hint">한 번 설치하면 다음부터는 바로 채점돼요.</p><p class="hint" data-clock></p>';
+      detail.append(setupNote);
+      const clock = setupNote.querySelector('[data-clock]');
+      const started = Date.now();
+      const tick = () => {
+        const seconds = Math.floor((Date.now() - started) / 1000);
+        clock.textContent = '⏱ ' + Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0') + ' 지남';
+      };
+      tick();
+      setupTimer = setInterval(tick, 1000);
+      ensureWorker().then(() => {
+        clearInterval(setupTimer);
+        setupNote?.remove();
+        setupNote = null;
+        if (!submit) alertText(status, 'Python 실행 중…');
+      });
+    }
     let drawn = [];
     let failShown = false;
     const live = submit ? Object.assign(document.createElement('ol'), { className: 'case-list' }) : null;
@@ -2450,7 +2475,7 @@ function solve(course, number) {
         Array.from({ length: count }, (_, index) => caseRow((index + 1) + '번', 'pending', '', false,
           inputPeek(problem, index, course))).join('');
       if (phase === 'testing') {
-        alertText(status, '채점 중… ' + current + ' / ' + count);
+        if (!setupNote) alertText(status, '채점 중… ' + current + ' / ' + count);
         if (!problem.random) setCase(current - 1, caseRow(current + '번', 'running', '', false, inputPeek(problem, current - 1, course)));
       }
       if (phase === 'case') {
@@ -2518,6 +2543,8 @@ function solve(course, number) {
       status.className = 'error';
       alertText(status, '채점 또는 기록 저장에 실패했어요. ' + error.message);
     } finally {
+      clearInterval(setupTimer);
+      setupNote?.remove();
       activeGrade = false;
       buttons.forEach(control => { control.disabled = false; });
     }

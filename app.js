@@ -345,20 +345,48 @@ function solve(course, number) {
   function showResult() {
     if (resultPanel.isConnected && !dialog.open) resultPanel.scrollIntoView({ block: 'nearest' });
   }
-  const slowText = '파이썬 준비 중… 처음 한 번만 오래 걸려요';
+  // 처음 한 번 파이썬을 받는 동안 보여 줄 안내와 지난 시간
+  const setupTitle = '파이썬 실행 환경을 준비하고 있어요 (처음 한 번만)';
+  const setupLines = ['처음 채점할 때 이 브라우저에 파이썬을 설치해요. 인터넷 속도에 따라 1~3분 걸릴 수 있어요.',
+    '한 번 설치하면 다음부터는 바로 채점돼요.'];
+  let setupTimer;
+  function setupClock(target) {
+    const started = Date.now();
+    const tick = () => {
+      const seconds = Math.floor((Date.now() - started) / 1000);
+      target.textContent = '⏱ ' + Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0') + ' 지남';
+    };
+    tick();
+    setupTimer = setInterval(tick, 1000);
+  }
+  function stopSetup() {
+    const shown = Boolean(setupTimer);
+    clearInterval(setupTimer);
+    setupTimer = undefined;
+    return shown;
+  }
   function sampleProgress({ phase, slow }) {
-    if (phase === 'loading' && slow) alertText(status, slowText);
-    if (phase === 'ready') alertText(status, 'Python 실행 중…');
+    if (phase === 'loading' && slow) {
+      alertText(status, setupTitle);
+      detail.innerHTML = setupLines.map(line => '<p class="hint">' + line + '</p>').join('') + '<p class="hint" data-clock></p>';
+      setupClock(detail.querySelector('[data-clock]'));
+    }
+    if (phase === 'ready') {
+      if (stopSetup()) detail.replaceChildren();
+      alertText(status, 'Python 실행 중…');
+    }
   }
   function terminalProgress({ phase, count, current, result, slow }) {
     progress.max = count;
     if (phase === 'loading') log('> python 실행 환경 요청');
     if (phase === 'loading' && slow) {
-      terminalVerdict.textContent = slowText;
-      log('  ' + slowText + ' (인터넷이 느리면 1~2분)');
+      terminalVerdict.textContent = setupTitle;
+      setupLines.forEach(line => log('  ' + line));
+      setupClock(terminalCount);
     }
     if (phase === 'retry') log('> 불러오지 못해서 한 번 더 요청');
     if (phase === 'ready') {
+      if (stopSetup()) terminalCount.textContent = '';
       terminalVerdict.textContent = '채점 중…';
       log('[준비] Python 실행 환경 연결');
       progress.value = 0;
@@ -542,6 +570,7 @@ function solve(course, number) {
       announce('system', '채점 또는 기록 저장에 실패했어요.', '');
       detail.innerHTML = '<p class="error">' + escape(error.message) + '</p>';
     } finally {
+      stopSetup();
       activeGrade = false;
       buttons.forEach(control => { control.disabled = false; });
       showResult();
