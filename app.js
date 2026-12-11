@@ -314,7 +314,8 @@ function solve(course, number) {
     '<div class="terminal-body"><p class="terminal-verdict" role="status"></p><progress aria-label="채점 진행률" max="1"></progress>' +
     '<p class="terminal-count"></p><pre class="terminal-log" aria-label="채점 로그"></pre>' +
     '<ol class="case-list" aria-label="케이스별 결과"></ol></div>' +
-    '<footer class="actions"><button class="key terminal-close" type="button">닫기</button>' +
+    '<footer class="actions"><p class="terminal-wait" hidden>채점이 끝날 때까지 기다려 주세요</p>' +
+    '<button class="key terminal-close" type="button">닫기</button>' +
     (next ? '<a class="key primary terminal-next" href="' + next + '" hidden>다음 문제 <span aria-hidden="true">→</span></a>' : '') +
     '</footer></dialog>');
   const editor = screen.querySelector('textarea');
@@ -413,8 +414,17 @@ function solve(course, number) {
       }
     }
   }
+  // 채점 중에는 닫기 대신 안내만 보이고, Esc로도 닫히지 않는다. 끝나면 닫기·다음 문제가 나온다.
   const close = dialog.querySelector('.terminal-close');
+  const wait = dialog.querySelector('.terminal-wait');
   close.addEventListener('click', () => dialog.close());
+  dialog.addEventListener('cancel', event => { if (activeGrade) event.preventDefault(); });
+  dialog.addEventListener('close', () => { if (activeGrade && dialog.isConnected) dialog.showModal(); });
+  function waiting(on) {
+    wait.hidden = !on;
+    close.hidden = on;
+    if (on && nextLink) nextLink.hidden = true;
+  }
   dialog.addEventListener('close', () => {
     if (!activeGrade && resultPanel.isConnected) {
       resultPanel.focus({ preventScroll: true });
@@ -497,7 +507,7 @@ function solve(course, number) {
       progress.hidden = false;
       progress.removeAttribute('value');
       terminalCount.textContent = '';
-      if (nextLink) nextLink.hidden = true;
+      waiting(true);
       dialog.showModal();
     }
     function announce(verdict, message, count) {
@@ -509,7 +519,6 @@ function solve(course, number) {
       progress.hidden = true;
       terminalCount.textContent = count;
       log('> ' + message);
-      if (nextLink) nextLink.hidden = verdict !== 'accepted';
     }
     try {
       const result = await grade({ ...problem, cases: problem.cases.map(testCase => course ?
@@ -574,6 +583,11 @@ function solve(course, number) {
     } finally {
       stopSetup();
       activeGrade = false;
+      if (submit) {
+        waiting(false);
+        if (nextLink) nextLink.hidden = dialog.dataset.verdict !== 'accepted';
+        if (dialog.open) (nextLink && !nextLink.hidden ? nextLink : close).focus();
+      }
       buttons.forEach(control => { control.disabled = false; });
       showResult();
     }
