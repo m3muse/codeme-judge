@@ -2,7 +2,7 @@ import { accessToken, connected, schools, schoolName, cleanName, cleanEmail, val
 import { mascot, startMascots } from './mascot.js';
 import { supabaseUrl, supabasePublishableKey } from './config.js';
 import { samples } from './problems.js';
-import { grade } from './judge.js';
+import { grade, preload } from './judge.js';
 import { watchClassroom, watchAccess } from './realtime.js';
 
 const screen = document.querySelector('#screen');
@@ -316,6 +316,7 @@ function solve(course, number) {
     (next ? '<a class="key primary terminal-next" href="' + next + '" hidden>다음 문제 <span aria-hidden="true">→</span></a>' : '') +
     '</footer></dialog>');
   const editor = screen.querySelector('textarea');
+  preload();
   const resultPanel = screen.querySelector('.result');
   const status = resultPanel.querySelector('[role="status"]');
   const resultTitle = screen.querySelector('.result-head h2');
@@ -344,11 +345,21 @@ function solve(course, number) {
   function showResult() {
     if (resultPanel.isConnected && !dialog.open) resultPanel.scrollIntoView({ block: 'nearest' });
   }
-  function terminalProgress({ phase, count, current, result }) {
+  const slowText = '파이썬 준비 중… 처음 한 번만 오래 걸려요';
+  function sampleProgress({ phase, slow }) {
+    if (phase === 'loading' && slow) alertText(status, slowText);
+    if (phase === 'ready') alertText(status, 'Python 실행 중…');
+  }
+  function terminalProgress({ phase, count, current, result, slow }) {
     progress.max = count;
     if (phase === 'loading') log('> python 실행 환경 요청');
+    if (phase === 'loading' && slow) {
+      terminalVerdict.textContent = slowText;
+      log('  ' + slowText + ' (인터넷이 느리면 1~2분)');
+    }
     if (phase === 'retry') log('> 불러오지 못해서 한 번 더 요청');
     if (phase === 'ready') {
+      terminalVerdict.textContent = '채점 중…';
       log('[준비] Python 실행 환경 연결');
       progress.value = 0;
       caseListView.innerHTML = problem.random ? randomRow(problem, [], false, course) :
@@ -472,7 +483,7 @@ function solve(course, number) {
     }
     try {
       const result = await grade({ ...problem, cases: problem.cases.map(testCase => course ?
-        { variables: { ...problem.constants, ...testCase.variables } } : testCase) }, code, submit, submit ? terminalProgress : undefined,
+        { variables: { ...problem.constants, ...testCase.variables } } : testCase) }, code, submit, submit ? terminalProgress : sampleProgress,
         submit && !problem.random ? 600 : 0);
       if (user?.id !== accountId) return;
       const verdict = result.status;

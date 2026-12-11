@@ -585,10 +585,12 @@ function normalize(output) {
 
 let worker;
 let loaded;
+let workerReady = false;
 function reset() {
   worker?.terminate();
   worker = undefined;
   loaded = undefined;
+  workerReady = false;
 }
 
 function requestWorker(payload, timeout, kind) {
@@ -608,12 +610,18 @@ function requestWorker(payload, timeout, kind) {
   });
 }
 
-async function execute(code, test) {
+// 파이썬은 한 번 띄우면 계속 쓰고, 느린 인터넷을 위해 넉넉히(10분) 기다린다.
+function ensureWorker() {
   if (!worker) {
     worker = new Worker(URL.createObjectURL(new Blob(["const indexURL = 'https://cdn.jsdelivr.net/pyodide/v0.27.7/full/';\nlet engine;\nconst run = String.raw`\nimport builtins, contextlib, io, json, traceback\n\ndef evaluate(payload):\n    source, stdin, variables = json.loads(payload)\n    iterator = iter(stdin.split('\\n') if variables == {} else ())\n    class LimitedOutput(io.StringIO):\n        def write(self, text):\n            if self.tell() + len(text) > 100000:\n                raise ValueError('\ucd9c\ub825\uc774 \ub108\ubb34 \uae38\uc5b4\uc694')\n            return super().write(text)\n    output = LimitedOutput()\n    def input_line(prompt=''):\n        if prompt != '':\n            raise ValueError('input() \uad04\ud638\ub97c \ube44\uc6cc \uc8fc\uc138\uc694')\n        try:\n            return next(iterator)\n        except StopIteration:\n            raise EOFError('\uc8fc\uc5b4\uc9c4 \uc785\ub825\ubcf4\ub2e4 \ub354 \ub9ce\uc774 \ubc1b\uc558\uc5b4\uc694') from None\n    scope = dict(variables, __name__='__main__', __builtins__=dict(vars(builtins), input=input_line))\n    try:\n        with contextlib.redirect_stdout(output):\n            exec(compile(source, '<\ud559\uc0dd \ucf54\ub4dc>', 'exec'), scope)\n        return json.dumps({'output': output.getvalue()})\n    except BaseException as error:\n        line = getattr(error, 'lineno', None)\n        for frame in traceback.extract_tb(error.__traceback__):\n            if frame.filename == '<\ud559\uc0dd \ucf54\ub4dc>':\n                line = frame.lineno\n        return json.dumps({'output': output.getvalue(), 'error': type(error).__name__ + ': ' + str(error), 'line': line})\n`;\n\nself.addEventListener('message', async ({ data }) => {\n  try {\n    if (data === 'load') {\n      const { loadPyodide } = await import(indexURL + 'pyodide.mjs');\n      engine = await loadPyodide({ indexURL });\n      engine.runPython(run);\n      self.postMessage({ ready: true });\n      return;\n    }\n    engine.globals.set('codeme_payload', JSON.stringify([data.code, data.stdin ?? '', data.variables ?? {}]));\n    self.postMessage(JSON.parse(engine.runPython('evaluate(codeme_payload)')));\n  } catch {\n    self.postMessage({ system: true });\n  }\n});\n"], {type:"text/javascript"})), { type: 'module' });
-    loaded = requestWorker('load', 45000, 'system');
+    loaded = requestWorker('load', 600000, 'system');
+    loaded.then(result => { if (result.ready) workerReady = true; });
   }
-  if (!(await loaded).ready) return { status: 'system' };
+  return loaded;
+}
+
+async function execute(code, test) {
+  if (!(await ensureWorker()).ready) return { status: 'system' };
   return requestWorker({ ...test, code }, 3000, 'timeout');
 }
 
@@ -666,8 +674,9 @@ async function grade(problem, code, submit, onProgress = () => {}, pace = 0) {
       return { ...results.at(-1), ...summary, status: 'wrong', error: '출력된 숫자의 종류가 너무 적어요.' };
     }
     return { ...results.at(-1), ...summary, status: 'accepted' };
-  } finally {
+  } catch {
     reset();
+    return { status: 'system' };
   }
 }
 
@@ -2362,6 +2371,7 @@ function solve(course, number) {
     '번</strong><span data-attempts>내 제출 ' + attempts(key).length + '회</span></div><h1>' + escape(item.title) + '</h1>' +
     exercise + '<section class="spec"><h3>출력</h3><p>' + escape(problem.output) + '</p></section><hr><h2>샘플</h2>' + illustrated + '</article>' + workspace + '</div>');
   const editor = screen.querySelector('textarea');
+  ensureWorker();
   const status = screen.querySelector('[role="status"]');
   const resultTitle = screen.querySelector('.result-head h2');
   const detail = screen.querySelector('.result-detail');
@@ -2424,7 +2434,7 @@ function solve(course, number) {
     buttons.forEach(control => { control.disabled = true; });
     status.className = '';
     resultTitle.textContent = submit ? '채점 결과' : '실행 결과';
-    alertText(status, 'Python 실행 중…');
+    alertText(status, workerReady ? 'Python 실행 중…' : '파이썬 준비 중… 처음 한 번만 오래 걸려요');
     detail.replaceChildren();
     let drawn = [];
     let failShown = false;
