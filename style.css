@@ -291,8 +291,9 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 14px/1.55 var(--mono
 .case-peek { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: pre; opacity: .85; }
 .case-state { flex: none; }
 .split.solve { grid-template-columns: minmax(0, 1fr) minmax(0, 1.17fr); }
-.sample { margin: 12px 0; padding: 10px 12px 6px; background: #e9effb; border: 1px solid #4c74d2; border-radius: 6px; }
-.sample h3 { margin: 0 0 2px; color: #2349b4; font-size: 16px; }
+.sample { margin: 12px 0; padding: 12px; background: #e9effb; border: 1px solid #4c74d2; border-radius: 6px; }
+.sample h3 { margin: 0 0 8px; color: #2349b4; font-size: 16px; }
+.sample .compare { margin: 0; }
 .spec { border-left: 3px solid var(--green); border-radius: 0; padding: 2px 0 2px 12px; margin: 0 0 20px; }
 .spec h3 { margin: 0 0 4px; color: var(--deep); }
 .spec p { margin: 0; font-size: 16px; line-height: 1.75; }

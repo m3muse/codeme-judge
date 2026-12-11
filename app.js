@@ -283,9 +283,11 @@ function solve(course, number) {
   const test = problem.cases[0];
   const given = course ? '<div class="given"><strong>주어진 변수</strong><pre>' + escape(coding({ ...problem.constants, ...test.variables })) + '</pre></div>' : '';
   const exercise = '<section class="spec">' + (course ? '<h3>규칙</h3><p>' + escape(problem.rule) : '<h3>입력</h3><p>' + escape(problem.input)) + '</p></section>';
-  const illustrated = problem.cases.slice(0, problem.examples ?? 1).map((example, index) =>
-    '<section class="sample"><h3>' + (index + 1) + '번 샘플</h3>' +
-    compare(course ? '주어진 값' : '샘플 입력', '샘플 출력', course ? coding({ ...problem.constants, ...example.variables }) : example.stdin,
+  // 예시가 하나면 카드 제목 없이, 둘 이상이면 '예시 1', '예시 2'
+  const shown = problem.cases.slice(0, problem.examples ?? 1);
+  const illustrated = shown.map((example, index) =>
+    '<section class="sample">' + (shown.length > 1 ? '<h3>예시 ' + (index + 1) + '</h3>' : '') +
+    compare(course ? '주어진 값' : '입력 예시', '출력 예시', course ? coding({ ...problem.constants, ...example.variables }) : example.stdin,
       examples[key][index]) + '</section>').join('');
   const open = catalog[course].map(({ source }, index) => samples[course][source] ? index + 1 : 0).filter(Boolean);
   const current = open.indexOf(number);
@@ -306,7 +308,7 @@ function solve(course, number) {
   display('<div class="split solve"><article class="paper">' +
     '<div class="meta"><strong>' + courses[course] + ' · ' + number +
     '번</strong><span data-attempts>내 제출 ' + attempts(key).length + '회</span></div><h1>' + escape(item.title) + '</h1>' +
-    exercise + '<section class="spec"><h3>출력</h3><p>' + escape(problem.output) + '</p></section><hr><h2>샘플</h2>' + illustrated + '</article>' + workspace + '</div>' +
+    exercise + '<section class="spec"><h3>출력</h3><p>' + escape(problem.output) + '</p></section><hr><h2>예시</h2>' + illustrated + '</article>' + workspace + '</div>' +
     '<dialog class="judge-dialog" aria-labelledby="judge-dialog-title">' +
     '<header><span aria-hidden="true">&gt;_</span> <span id="judge-dialog-title">CODE ME 채점 터미널</span></header>' +
     '<div class="terminal-body"><p class="terminal-verdict" role="status"></p><progress aria-label="채점 진행률" max="1"></progress>' +
