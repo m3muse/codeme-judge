@@ -154,7 +154,7 @@ const alternatives = {
   '0:7': "print(input() + \" \" + input())",
   '0:9': "a,b=map(int,input().split())\nprint(a//b, a%b)",
   '0:10': "a,n=map(int,input().split())\nresult=1\nfor _ in range(n): result *= a\nprint(result)",
-  '0:11': "seconds=int(input())\nprint(seconds//60, seconds%60)",
+  '0:11': "seconds=int(input())\nprint(str(seconds//60) + '분', str(seconds%60) + '초')",
   '0:12': "s=int(input())\nprint(f\"{s//3600}:{s//60%60}:{s%60}\")",
   '0:13': "from decimal import Decimal\nn=int(input())\nprint(format(Decimal(\"3.14\") * n * n, \".2f\"))",
   '0:14': "print(int(input())//5*9+32)",
