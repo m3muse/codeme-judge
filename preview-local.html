@@ -117,7 +117,9 @@ th,td { text-align: left; padding: 10px 10px; border-bottom: 1px solid var(--lin
 .editor { padding: 0; overflow: hidden; }
 .editor-head, .editor .actions { background: linear-gradient(#f8faf7,#e8ece8); padding: 12px 14px; border-bottom: 1px solid var(--line); }
 .editor .actions { justify-content: flex-end; border-bottom: 0; border-top: 1px solid var(--line); padding-bottom: 14px; }
-.editor-head span,.meta { color: var(--muted); font-size: 14px; }
+.editor-head > span,.meta { color: var(--muted); font-size: 14px; }
+.editor-head { align-items: center; }
+.editor-head .problem-badge { font-size: 12px; }
 .meta { margin-bottom: 12px; }
 .meta strong { color: var(--deep); border-left: 3px solid var(--green); padding-left: 8px; }
 .meta-side { display: inline-flex; align-items: center; gap: 12px; margin-left: auto; }
@@ -740,7 +742,7 @@ function settings() {
     for (const other of screen.querySelectorAll('[data-theme-pick]')) other.setAttribute('aria-pressed', String(other === card));
   });
 }
-const courses = ['파이썬 기초 123', '파이썬 알고리즘 I', '파이썬 알고리즘 II'];
+const courses = ['Python Basics', 'Algorithms I', 'Algorithms II'];
 const statusLabels = { accepted: '정답', wrong: '오답', error: '실행 에러', timeout: '시간 초과', system: '시스템 오류' };
 const preview = { name: '김서윤', status: 'approved', role: 'student', id: 'preview' };
 const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
@@ -2607,7 +2609,7 @@ function solve(course, number) {
   const open = catalog[course].map(({ source }, index) => samples[course][source] ? index + 1 : 0).filter(Boolean);
   const current = open.indexOf(number);
   const workspace = '<div class="workspace"><section class="desk editor">' +
-    '<header class="editor-head"><strong>내 코드</strong><span>Python 3</span></header>' + given +
+    '<header class="editor-head"><strong>내 코드</strong><span class="editor-state" data-my-state>' + problemState(course, item.source) + '</span></header>' + given +
     '<textarea class="code" aria-label="내 코드" maxlength="50000" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>' +
     '<div class="actions"><button class="key" type="button" data-run>예시 실행</button><button class="key primary" type="button" data-submit>제출</button></div></section>' +
     '<section class="result" aria-label="실행 및 채점 결과"><div class="result-head"><h2>실행 결과</h2><span role="status">코드를 입력하고 예시 실행을 눌러 보세요.</span></div>' +
@@ -2620,7 +2622,7 @@ function solve(course, number) {
     (open[current + 1] ? '<a class="pkey" href="' + path(course, open[current + 1]) + '" title="다음 문제">Next <span aria-hidden="true">→</span></a>' : '') +
     '</div>' + navigationTail();
   display('<div class="split solve"><article class="paper"><div class="meta"><strong>' + courses[course] + ' · ' + number +
-    '번</strong><span class="meta-side"><span data-attempts>내 제출 ' + attempts(key).length + '회</span>' +
+    '번</strong><span class="meta-side">' +
     (item.level ? '<span class="meta-level">난이도 ' + difficulty(item.level) + '</span>' : '') + '</span></div><h1>' + escape(item.title) + '</h1>' +
     exercise + '<section class="spec"><h3>출력</h3><p>' + escape(problem.output) + '</p></section><hr><h2>예시</h2>' + illustrated + '</article>' + workspace + '</div>');
   const editor = screen.querySelector('textarea');
@@ -2763,8 +2765,8 @@ function solve(course, number) {
           [saved] = await request('/rest/v1/submissions', { method: 'POST', body: row, prefer: 'return=representation' });
           submissions.unshift(saved);
         }
-        const tries = screen.querySelector('[data-attempts]');
-        if (status.isConnected && tries) tries.textContent = '내 제출 ' + attempts(key).length + '회';
+        const mine = screen.querySelector('[data-my-state]');
+        if (status.isConnected && mine) mine.innerHTML = problemState(course, item.source);
       }
       status.className = verdict === 'accepted' ? (submit ? 'accepted' : 'sample-pass') : 'error';
       alertText(status, verdict === 'accepted' && !submit ? '✓ 예시 통과!!' : statusLabels[verdict]);

@@ -10,7 +10,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').ca
 
 const screen = document.querySelector('#screen');
 const navigation = document.querySelector('#navigation');
-const courses = ['파이썬 기초 123', '파이썬 알고리즘 I', '파이썬 알고리즘 II'];
+const courses = ['Python Basics', 'Algorithms I', 'Algorithms II'];
 const statusLabels = { accepted: '정답', wrong: '오답', error: '실행 에러', timeout: '시간 초과', system: '시스템 오류' };
 const preview = { name: '김서윤', status: 'approved', role: 'student', id: 'preview' };
 const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
@@ -300,7 +300,7 @@ function solve(course, number) {
   const workspace = '<div class="workspace">' +
     '<section class="result" aria-label="실행 및 채점 결과" tabindex="-1" hidden><div class="result-head"><h2>실행 결과</h2><span class="verdict" role="status"></span></div>' +
     '<div class="result-detail"></div></section><section class="desk editor">' +
-    '<header class="editor-head"><strong>내 코드</strong><span>Python 3</span></header>' + given +
+    '<header class="editor-head"><strong>내 코드</strong><span class="editor-state" data-my-state>' + problemState(course, item.source) + '</span></header>' + given +
     '<textarea class="code" aria-label="내 코드" maxlength="50000" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>' +
     '<div class="actions"><button class="key" type="button" data-run>예시 실행</button><button class="key primary" type="button" data-submit>제출</button></div></section>' +
     '<p class="draft-feedback error" role="alert" hidden></p></div>';
@@ -312,7 +312,7 @@ function solve(course, number) {
     (next ? '<a class="pkey" href="' + next + '" title="다음 문제">Next <span aria-hidden="true">→</span></a>' : '') + '</div>' + navigationTail();
   display('<div class="split solve"><article class="paper">' +
     '<div class="meta"><strong>' + courses[course] + ' · ' + number +
-    '번</strong><span class="meta-side"><span data-attempts>내 제출 ' + attempts(key).length + '회</span>' +
+    '번</strong><span class="meta-side">' +
     (item.level ? '<span class="meta-level">난이도 ' + difficulty(item.level) + '</span>' : '') + '</span></div><h1>' + escape(item.title) + '</h1>' +
     exercise + '<section class="spec"><h3>출력</h3><p>' + escape(problem.output) + '</p></section><hr><h2>예시</h2>' + illustrated + '</article>' + workspace + '</div>' +
     '<dialog class="judge-dialog" aria-labelledby="judge-dialog-title">' +
@@ -551,8 +551,8 @@ function solve(course, number) {
           [saved] = await request('/rest/v1/submissions', { method: 'POST', body: row, prefer: 'return=representation' });
           submissions.unshift(saved);
         }
-        const tries = screen.querySelector('[data-attempts]');
-        if (status.isConnected && tries) tries.textContent = '내 제출 ' + attempts(key).length + '회';
+        const mine = screen.querySelector('[data-my-state]');
+        if (status.isConnected && mine) mine.innerHTML = problemState(course, item.source);
       }
       const countText = result.count && !(verdict !== 'accepted' && result.passed === result.count)
         ? result.passed + ' / ' + result.count + ' 통과' : '';
@@ -696,8 +696,8 @@ function compareStudents(section, students, progress) {
   const options = studentOptions(students);
   section.innerHTML = '<div class="teacher-filters"><label>첫 번째 학생<select data-left>' + options +
     '</select></label><label>두 번째 학생<select data-right>' + options +
-    '</select></label><label>과정<select data-course><option value="0">파이썬 기초</option>' +
-    '<option value="1">파이썬 알고리즘 I</option></select></label></div><div data-comparison></div>';
+    '</select></label><label>과정<select data-course><option value="0">Python Basics</option>' +
+    '<option value="1">Algorithms I</option></select></label></div><div data-comparison></div>';
   const left = section.querySelector('[data-left]');
   const right = section.querySelector('[data-right]');
   const course = section.querySelector('[data-course]');

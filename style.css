@@ -127,7 +127,9 @@ th,td { text-align: left; padding: 10px 10px; border-bottom: 1px solid var(--lin
 .editor { padding: 0; overflow: hidden; }
 .editor-head, .editor .actions { background: linear-gradient(#f8faf7,#e8ece8); padding: 12px 14px; border-bottom: 1px solid var(--line); }
 .editor .actions { justify-content: flex-end; border-bottom: 0; border-top: 1px solid var(--line); padding-bottom: 14px; }
-.editor-head span,.meta { color: var(--muted); font-size: 14px; }
+.editor-head > span,.meta { color: var(--muted); font-size: 14px; }
+.editor-head { align-items: center; }
+.editor-head .problem-badge { font-size: 12px; }
 .meta { margin-bottom: 12px; }
 .meta strong { color: var(--deep); border-left: 3px solid var(--green); padding-left: 8px; }
 .meta-side { display: inline-flex; align-items: center; gap: 12px; margin-left: auto; }
