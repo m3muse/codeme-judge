@@ -187,26 +187,25 @@ document.addEventListener('toggle', event => {
   if (current) list.scrollTop = current.offsetTop - (list.clientHeight - current.offsetHeight) / 2;
 }, true);
 
+// 난이도 배터리(B 템포 칸, ../Agent_Designer/handoff/codeme-difficulty.md). 값은 catalog.json의 level(1~5)
+const difficulty = n => n ? '<span class="diff diff-b lv' + n + '" role="img" aria-label="난이도 ' + n + '/5" title="난이도 ' + n + '/5">' +
+  [1, 2, 3, 4, 5].map(k => k <= n ? '<i class="on"></i>' : '<i></i>').join('') + '</span>' : '–';
+
 function list(course) {
   if (course === 2) {
     display('<section class="paper"><h1>' + courses[course] + '</h1><p>준비 중이에요.</p></section>');
     return;
   }
-  const rows = catalog[course].map(({ source, title }, index) => {
-    const key = course + ':' + source;
+  const rows = catalog[course].map(({ source, title, level }, index) => {
     const open = samples[course][source];
-    // 내 기록: 처음 맞힐 때까지 몇 번 냈는지. 맞힌 뒤 다시 낸 제출은 세지 않는다(내 제출만, 최신순이라 뒤집어 본다)
-    const mine = attempts(key).slice().reverse();
-    const first = mine.findIndex(row => row.verdict === 'accepted');
-    const rate = first >= 0 ? (first + 1) + '번째에 해결' : mine.length ? mine.length + '번 시도' : '–';
     return '<tr><td class="problem-status">' + problemState(course, source) + '</td>' +
       '<td class="number">' + (index + 1) + '</td><td class="problem-title">' +
       (open ? '<a href="' + path(course, index + 1) + '">' + escape(title) + '</a>' : escape(title)) +
-      '</td><td class="number">' + rate + '</td></tr>';
+      '</td><td class="difficulty">' + difficulty(level) + '</td></tr>';
   }).join('');
   display('<section class="paper"><h1>' + courses[course] + '</h1><div class="table-wrap"><table class="problem-list"><thead><tr>' +
     '<th class="problem-status" scope="col">내 상태</th><th class="number" scope="col">번호</th>' +
-    '<th scope="col">문제 제목</th><th class="number" scope="col">내 기록</th>' +
+    '<th scope="col">문제 제목</th><th class="difficulty" scope="col">난이도</th>' +
     '</tr></thead><tbody>' + rows + '</tbody></table></div></section>');
 }
 

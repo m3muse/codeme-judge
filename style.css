@@ -149,6 +149,18 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 14px/1.55 var(--mono
 .problem-list .problem-status { width: 1%; text-align: center; white-space: nowrap; }
 .problem-list .number { width: 1%; }
 .problem-list .problem-title { overflow-wrap: anywhere; }
+.problem-list .difficulty { width: 1%; text-align: right; white-space: nowrap; }
+/* 난이도 배터리: flex(블록)로 둔다. inline-flex면 글자 기준선에 붙어 2.4px 내려간다 */
+.diff { display: flex; justify-content: flex-end; }
+.diff i { display: block; }
+.diff-b { gap: 2px; --c: #242624; }
+.diff-b.lv1 { --c: #2349b4; } /* LARGO */
+.diff-b.lv2 { --c: #4c74d2; } /* ADAGIO */
+.diff-b.lv3 { --c: #9e6c12; } /* ANDANTE를 어둡게 */
+.diff-b.lv4 { --c: #ba6e1e; } /* MODERATO를 어둡게 */
+.diff-b.lv5 { --c: #d7301f; } /* PRESTO */
+.diff-b i { width: 8px; height: 16px; border-radius: 2px; border: 1px solid #7d877e; }
+.diff-b i.on { background: var(--c); border-color: var(--c); }
 .problem-badge {
   display: inline-block;
   min-width: 4em;

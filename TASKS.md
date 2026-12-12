@@ -31,6 +31,7 @@
 
 ## 2026-12-12
 
+- 문제 목록 마지막 열을 난이도 배터리로 바꿨다(선생님 결정, '내 기록' 열 대신). catalog.json 문제마다 `level` 1~5를 넣었다: Claude가 초안을 매기고 선생님이 검토 페이지에서 3개를 고침(세 수 중 최댓값 3→2, 주사위·랜덤 숫자 1→2). 새 문제 '통과한 학생과 전체 평균'은 4로 매김. 모양은 디자이너 시안 4개 중 선생님이 'B 템포 칸'을 골랐다(명세 ../Agent_Designer/handoff/codeme-difficulty.md). app.js·style.css·preview-local.html(내장 catalog 포함). 미리보기에서 1024px 줄 높이 그대로(48.4px), 배터리–줄 가운데 0.0px·배지 가운데 0.33px, 375px 넘침 0px를 쟀다. 배터리를 숨겨도 줄 높이 차이 0. `npm run verify` 통과. 목록 화면 1024px에서 문서가 3px 넓은 것은 난이도 칸과 무관한 기존 현상.
 - 선생님이 준 '통과한 학생과 전체 평균'(source 132)을 Gmail 사용자 찾기 바로 뒤 64번에 넣었다. 60점 이상 이름을 upper_class에 모아 `Passed : Tom - Emma - Mike`, 둘째 줄 `Average : 71.0`(60점 미만까지 포함한 전체 평균, 소수 첫째 자리). 선생님 요청으로 지문에 '전체 평균'과 예시 계산식을 적었다. `npm run verify` 191문제 통과, preview-local.html 정답 제출 6/6 확인.
 - 선생님이 준 split·strip 문제 3개를 파이썬 기초 'split + strip'(화면 60번) 바로 뒤 61~63번에 넣었다: 이름 : 점수 split + strip(source 129), 빈칸 빼고 리스트(append)(130, 리스트 그대로 출력), Gmail 사용자 찾기(131, 마지막 줄 `Total Gmail users: N`). 선생님 예시의 `David 9512`는 오타로 보고 95로 했다. 대체 풀이를 넣고 verify.mjs 개수를 126으로 바꿨다. `npm run verify` 190문제 통과, preview-local.html에서 Gmail 문제 정답 제출 5/5 확인.
 - 문제 목록의 '내 성공률'을 '내 기록'으로 바꿨다(선생님 결정). 성공률은 맞힌 뒤 다시 내면 올라가서(틀림·맞음 1/2 → 한 번 더 맞음 2/3) 처음 맞힐 때까지 낸 횟수로 `2번째에 해결`, 못 맞혔으면 `3번 시도`로 보인다. app.js는 제출 id가 무작위 uuid라 created_at 최신순으로 정렬해 둔다. preview-local.html에서 예시 제출로 표를 확인했다(index.html은 로그인이 필요해 같은 코드를 문법 검사만).
