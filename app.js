@@ -209,6 +209,9 @@ function list(course) {
     '</tr></thead><tbody>' + rows + '</tbody></table></div></section>');
 }
 
+// 틀렸을 때만 보여 주는 힌트(문제 데이터의 hint: { text, code }). 지금은 기초 22번 '진짜 반올림'에만 있다
+const solutionHint = hint => '<div class="solution-hint"><p><strong>힌트</strong> ' + escape(hint.text) + '</p><pre>' + escape(hint.code) + '</pre></div>';
+
 const compare = (left, right, first, second) => '<div class="compare"><div><strong>' + left + '</strong><pre>' +
   escape(first) + '</pre></div><div><strong>' + right + '</strong><pre>' + escape(second) + '</pre></div></div>';
 
@@ -306,13 +309,14 @@ function solve(course, number) {
     (next ? '<a class="pkey" href="' + next + '" title="다음 문제">Next <span aria-hidden="true">→</span></a>' : '') + '</div>' + navigationTail();
   display('<div class="split solve"><article class="paper">' +
     '<div class="meta"><strong>' + courses[course] + ' · ' + number +
-    '번</strong><span data-attempts>내 제출 ' + attempts(key).length + '회</span></div><h1>' + escape(item.title) + '</h1>' +
+    '번</strong><span class="meta-side"><span data-attempts>내 제출 ' + attempts(key).length + '회</span>' +
+    (item.level ? '<span class="meta-level">난이도 ' + difficulty(item.level) + '</span>' : '') + '</span></div><h1>' + escape(item.title) + '</h1>' +
     exercise + '<section class="spec"><h3>출력</h3><p>' + escape(problem.output) + '</p></section><hr><h2>예시</h2>' + illustrated + '</article>' + workspace + '</div>' +
     '<dialog class="judge-dialog" aria-labelledby="judge-dialog-title">' +
     '<header><span aria-hidden="true">&gt;_</span> <span id="judge-dialog-title">CODE ME 채점 터미널</span></header>' +
     '<div class="terminal-body"><p class="terminal-verdict" role="status"></p><progress aria-label="채점 진행률" max="1"></progress>' +
     '<p class="terminal-count"></p><pre class="terminal-log" aria-label="채점 로그"></pre>' +
-    '<ol class="case-list" aria-label="케이스별 결과"></ol></div>' +
+    '<ol class="case-list" aria-label="케이스별 결과"></ol><div class="terminal-hint" hidden></div></div>' +
     '<footer class="actions"><p class="terminal-wait" hidden>채점이 끝날 때까지 기다려 주세요</p>' +
     '<button class="key terminal-close" type="button">닫기</button>' +
     (next ? '<a class="key primary terminal-next" href="' + next + '" hidden>다음 문제 <span aria-hidden="true">→</span></a>' : '') +
@@ -331,6 +335,7 @@ function solve(course, number) {
   const terminalCount = dialog.querySelector('.terminal-count');
   const nextLink = dialog.querySelector('.terminal-next');
   const caseListView = dialog.querySelector('.case-list');
+  const terminalHint = dialog.querySelector('.terminal-hint');
   let logs = [];
   let drawn = [];
   let failShown = false;
@@ -504,6 +509,8 @@ function solve(course, number) {
       logs = [];
       terminalLog.textContent = '';
       caseListView.replaceChildren();
+      terminalHint.hidden = true;
+      terminalHint.replaceChildren();
       drawn = [];
       failShown = false;
       terminalVerdict.textContent = '채점 중…';
@@ -564,6 +571,11 @@ function solve(course, number) {
       if (result.error && !result.load && !(submit && result.cases)) detail.insertAdjacentHTML('beforeend', '<p class="error">' +
         escape((result.line ? result.line + '번째 줄 · ' : '') + result.error) + '</p>');
       if (countText) detail.insertAdjacentHTML('beforeend', '<p class="hint">' + countText + '</p>');
+      if (submit && problem.hint && result.cases && verdict !== 'accepted') {
+        detail.insertAdjacentHTML('beforeend', solutionHint(problem.hint));
+        terminalHint.innerHTML = solutionHint(problem.hint);
+        terminalHint.hidden = false;
+      }
       if (saved?.id) {
         const report = document.createElement('button');
         report.type = 'button';

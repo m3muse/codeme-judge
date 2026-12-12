@@ -130,6 +130,8 @@ th,td { text-align: left; padding: 10px 10px; border-bottom: 1px solid var(--lin
 .editor-head span,.meta { color: var(--muted); font-size: 14px; }
 .meta { margin-bottom: 12px; }
 .meta strong { color: var(--deep); border-left: 3px solid var(--green); padding-left: 8px; }
+.meta-side { display: inline-flex; align-items: center; gap: 12px; margin-left: auto; }
+.meta-level { display: inline-flex; align-items: center; gap: 8px; }
 textarea.code { display: block; border: 0; border-radius: 0; resize: vertical; min-height: 280px; font: 16px/1.65 var(--mono); tab-size: 4; }
 textarea.code:focus-visible { outline-offset: -3px; }
 .given { background: #eef4ed; padding: 10px 14px; border-bottom: 1px solid var(--line); }
@@ -324,6 +326,11 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 14px/1.55 var(--mono
 .judge-dialog .compare > div { background: #1c3024; color: #edfff1; }
 .judge-dialog .error { color: #ffaba0; }
 .judge-dialog .hint { color: #b6dfc1; }
+.solution-hint { margin: 12px 0 0; padding: 12px; border: 1px solid var(--line); border-radius: 4px; }
+.solution-hint p { margin: 0 0 8px; }
+.solution-hint pre { margin: 0; }
+.judge-dialog .solution-hint { border-color: #365345; background: #18291f; color: #edfff1; }
+.judge-dialog .solution-hint pre { background: #101c16; color: #a4e5b0; }
 .result .case > details > summary { background: #edf0eb; }
 .result .case[data-state="accepted"] .case-state { color: var(--deep); }
 .result .case:is([data-state="wrong"], [data-state="error"], [data-state="timeout"]) summary { background: #f6e3df; }
@@ -352,3 +359,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 14px/1.55 var(--mono
 }
 @media (max-width: 680px) { .entry-cat { position: static; display: block; width: 76px; height: 76px; margin: 0 auto -8px; } }
 @media (max-width: 420px) { .entry .pair { grid-template-columns: minmax(0, 1fr); } }
+
+/* Cascadia Code가 != 를 ≠ 처럼 합쳐 그리지 않게 합자를 끈다(코드는 친 글자 그대로 보여야 한다).
+   font 한꺼번에 쓰기가 이 값을 되돌리므로 맨 끝에 두고 !important로 이긴다 */
+*, *::before, *::after { font-variant-ligatures: none !important; font-feature-settings: "calt" 0, "liga" 0 !important; }

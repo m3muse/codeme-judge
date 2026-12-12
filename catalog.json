@@ -96,14 +96,14 @@
       "level": 2
     },
     {
-      "title": "소수 둘째 자리",
+      "title": "소수 둘째 자리에서 반올림",
       "source": 22,
       "level": 2
     },
     {
       "title": "반올림 round",
       "source": 23,
-      "level": 1
+      "level": 3
     },
     {
       "title": "진짜 반올림(.5 함정)",
@@ -113,7 +113,7 @@
     {
       "title": "0 채우기",
       "source": 25,
-      "level": 2
+      "level": 3
     },
     {
       "title": "upper/lower",
@@ -133,7 +133,7 @@
     {
       "title": "형변환 비교",
       "source": 29,
-      "level": 3
+      "level": 1
     },
     {
       "title": "리스트로 출력",

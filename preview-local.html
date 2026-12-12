@@ -99,6 +99,9 @@ label { display: grid; gap: 4px; font-weight: 600; }
 input,select,textarea { width: 100%; min-width: 0; color: var(--ink); background: #fff; border: 1px solid #bac5bb; border-radius: 4px; padding: 8px 10px; }
 input,select { min-height: 42px; }
 .hint { color: var(--muted); }
+.solution-hint { margin: 12px 0 0; padding: 12px; border: 1px solid var(--line); border-radius: 4px; }
+.solution-hint p { margin: 0 0 8px; }
+.solution-hint pre { margin: 0; }
 .error { color: var(--red); font-weight: 700; }
 .track { padding-top: 14px; margin-top: 16px; border-top: 1px solid var(--line); }
 .track > div, .meta, .editor-head, .result-head { display: flex; justify-content: space-between; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; }
@@ -117,6 +120,8 @@ th,td { text-align: left; padding: 10px 10px; border-bottom: 1px solid var(--lin
 .editor-head span,.meta { color: var(--muted); font-size: 14px; }
 .meta { margin-bottom: 12px; }
 .meta strong { color: var(--deep); border-left: 3px solid var(--green); padding-left: 8px; }
+.meta-side { display: inline-flex; align-items: center; gap: 12px; margin-left: auto; }
+.meta-level { display: inline-flex; align-items: center; gap: 8px; }
 textarea.code { display: block; border: 0; border-radius: 0; resize: vertical; min-height: 280px; font: 16px/1.65 var(--mono); tab-size: 4; }
 textarea.code:focus-visible { outline-offset: -3px; }
 .given { background: #eef4ed; padding: 10px 14px; border-bottom: 1px solid var(--line); }
@@ -277,6 +282,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 14px/1.55 var(--mono
 .case-peek { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: pre; opacity: .85; }
 .case-state { flex: none; }
 .split.solve { grid-template-columns: minmax(0, 1fr) minmax(0, 1.17fr); }
+@media (max-width: 680px) { .split.solve { grid-template-columns: minmax(0,1fr); } } /* 위 줄이 앞의 좁은 화면 규칙을 덮어 375px에서도 좌우로 나뉘던 것을 바로잡음(style.css는 원래 순서가 맞음) */
 .sample { margin: 12px 0; padding: 12px; background: #e9effb; border: 1px solid #4c74d2; border-radius: 6px; }
 .sample h3 { margin: 0 0 8px; color: #2349b4; font-size: 16px; }
 .sample .compare { margin: 0; }
@@ -294,6 +300,10 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 14px/1.55 var(--mono
 .case:is([data-state="wrong"], [data-state="error"], [data-state="timeout"]) .case-state { color: var(--red); }
 @keyframes case-blink { 50% { opacity: 0.35; } }
 @media (prefers-reduced-motion: reduce) { .case[data-state="running"] .case-state { animation: none; } }
+
+/* Cascadia Code가 != 를 ≠ 처럼 합쳐 그리지 않게 합자를 끈다(코드는 친 글자 그대로 보여야 한다).
+   font 한꺼번에 쓰기가 이 값을 되돌리므로 맨 끝에 두고 !important로 이긴다 */
+*, *::before, *::after { font-variant-ligatures: none !important; font-feature-settings: "calt" 0, "liga" 0 !important; }
 </style>
   
 </head>
@@ -418,9 +428,11 @@ const samples = [
     19: grammar('비어 있지 않은 문자열이 한 줄에 입력돼요.', '첫 글자부터 한 글자씩 건너뛰며 골라 이어서 출력하세요.', 'print(input()[::2])', 'abcdef', 'abcde', 'x', '12', '가나다라마바사', '0a1b2c'),
     20: grammar('숫자 여섯 자리, 하이픈, 숫자 일곱 자리로 된 연습용 문자열이 입력돼요.', '하이픈 앞의 여섯 글자를 그대로 출력하세요.', 'print(input()[:6])', '800219-1010135', '010204-2000000', '000101-3000000', '911231-1000000', '200101-4000000', '991010-2000000'),
     21: grammar('한 단어인 이름과 정수 나이가 공백으로 구분되어 입력돼요.', '이름 is 나이 years old. 형식으로 한 줄을 출력하세요.', 'name, age = input().split()\nprint(f"{name} is {age} years old.")', 'Sean 46', 'Ava 12', '서윤 15', 'Kai 1', 'Mina 20', 'Alex 9'),
-    22: grammar('소수점 셋째 자리 이하가 정확히 반올림 중간값에 해당하지 않는 실수가 입력돼요.', '소수 둘째 자리까지 출력하세요. 필요하면 끝에 0을 채우세요.', 'print(f"{float(input()):.2f}")', '3.14159', '2', '0.126', '1.999', '-1.456', '0.001'),
+    22: grammar('소수 둘째 자리 이하가 정확히 반올림 중간값(예: 1.25)에 해당하지 않는 실수가 입력돼요.', '소수 둘째 자리에서 반올림해 소수 첫째 자리까지 출력하세요. 끝에 0을 채우지 않아요.', 'print(round(float(input()), 1))', '3.14159', '2', '0.126', '1.999', '-1.456', '0.001'),
     23: grammar('가장 가까운 정수가 하나로 정해지는 실수 한 개가 입력돼요.', '입력에 가장 가까운 정수를 출력하세요.', 'print(round(float(input())))', '3.7', '-3.7', '3.4', '0', '-0.25', '12.9'),
-    24: grammar('0 이상인 실수 하나가 입력돼요.', '가장 가까운 정수를 출력하세요. 정확히 중간이면 큰 정수로 올리세요.', 'from decimal import Decimal, ROUND_HALF_UP\nprint(Decimal(input()).quantize(Decimal("1"), rounding=ROUND_HALF_UP))', '4.5', '5.5', '0.5', '1.49', '1.51', '0', '22.05', '10.0', '8.499', '8.501'),
+    24: { ...grammar('0 이상인 실수 하나가 입력돼요.', '가장 가까운 정수를 출력하세요. 정확히 중간이면 큰 정수로 올리세요.', 'x = float(input())\nprint(int(x + 0.5))', '4.5', '5.5', '0.5', '1.49', '1.51', '0', '22.05', '10.0', '8.499', '8.501'),
+      // 틀렸을 때만 채점 결과 아래에 보여 주는 힌트(2026-12-12 선생님 결정)
+      hint: { text: '파이썬 round()는 딱 반(.5)일 때 짝수 쪽으로 보내요(4.5 → 4). 0.5를 더한 뒤 int()로 소수점 아래를 버리면 늘 올릴 수 있어요.', code: 'x = float(input())\nprint(int(x + 0.5))' } },
     25: grammar("0 이상 9999 이하인 정수가 입력돼요.", "숫자를 네 자리로 출력하세요. 비는 자리는 앞에 0을 채우세요.", "print(input().zfill(4))", "12", "0", "1234", "8", "9999"),
     26: grammar("영문자로 된 단어가 한 줄에 입력돼요.", "대문자로 변환한 결과와 소문자로 변환한 결과를 한 줄씩 출력하세요.", "word = input()\nprint(word.upper())\nprint(word.lower())", "PyThOn", "a", "ABC", "xyz", "CodeME"),
     27: grammar("문자열이 한 줄에 입력돼요.", "공백을 포함한 글자 수를 출력하세요.", "print(len(input()))", "hi there", "", "한글", "  a ", "12345"),
@@ -840,14 +852,14 @@ async function loadFile(name) { return name === 'catalog.json' ? [
       "level": 2
     },
     {
-      "title": "소수 둘째 자리",
+      "title": "소수 둘째 자리에서 반올림",
       "source": 22,
       "level": 2
     },
     {
       "title": "반올림 round",
       "source": 23,
-      "level": 1
+      "level": 3
     },
     {
       "title": "진짜 반올림(.5 함정)",
@@ -857,7 +869,7 @@ async function loadFile(name) { return name === 'catalog.json' ? [
     {
       "title": "0 채우기",
       "source": 25,
-      "level": 2
+      "level": 3
     },
     {
       "title": "upper/lower",
@@ -877,7 +889,7 @@ async function loadFile(name) { return name === 'catalog.json' ? [
     {
       "title": "형변환 비교",
       "source": 29,
-      "level": 3
+      "level": 1
     },
     {
       "title": "리스트로 출력",
@@ -1762,7 +1774,7 @@ async function loadFile(name) { return name === 'catalog.json' ? [
     "Sean is 46 years old."
   ],
   "0:22": [
-    "3.14"
+    "3.1"
   ],
   "0:23": [
     "4"
@@ -2511,6 +2523,9 @@ function list(course) {
     '</tr></thead><tbody>' + rows + '</tbody></table></div></section>');
 }
 
+// 틀렸을 때만 보여 주는 힌트(문제 데이터의 hint: { text, code }). 지금은 기초 22번 '진짜 반올림'에만 있다
+const solutionHint = hint => '<div class="solution-hint"><p><strong>힌트</strong> ' + escape(hint.text) + '</p><pre>' + escape(hint.code) + '</pre></div>';
+
 const compare = (left, right, first, second) => '<div class="compare"><div><strong>' + left + '</strong><pre>' +
   escape(first) + '</pre></div><div><strong>' + right + '</strong><pre>' + escape(second) + '</pre></div></div>';
 
@@ -2605,7 +2620,8 @@ function solve(course, number) {
     (open[current + 1] ? '<a class="pkey" href="' + path(course, open[current + 1]) + '" title="다음 문제">Next <span aria-hidden="true">→</span></a>' : '') +
     '</div>' + navigationTail();
   display('<div class="split solve"><article class="paper"><div class="meta"><strong>' + courses[course] + ' · ' + number +
-    '번</strong><span data-attempts>내 제출 ' + attempts(key).length + '회</span></div><h1>' + escape(item.title) + '</h1>' +
+    '번</strong><span class="meta-side"><span data-attempts>내 제출 ' + attempts(key).length + '회</span>' +
+    (item.level ? '<span class="meta-level">난이도 ' + difficulty(item.level) + '</span>' : '') + '</span></div><h1>' + escape(item.title) + '</h1>' +
     exercise + '<section class="spec"><h3>출력</h3><p>' + escape(problem.output) + '</p></section><hr><h2>예시</h2>' + illustrated + '</article>' + workspace + '</div>');
   const editor = screen.querySelector('textarea');
   ensureWorker();
@@ -2762,6 +2778,7 @@ function solve(course, number) {
       if (result.error && !(submit && result.cases)) detail.insertAdjacentHTML('beforeend', '<p class="error">' +
         escape((result.line ? result.line + '번째 줄 · ' : '') + result.error) + '</p>');
       if (result.count && !(verdict !== 'accepted' && result.passed === result.count)) detail.insertAdjacentHTML('beforeend', '<p class="hint">' + result.passed + ' / ' + result.count + ' 통과</p>');
+      if (submit && problem.hint && result.cases && verdict !== 'accepted') detail.insertAdjacentHTML('beforeend', solutionHint(problem.hint));
       if (saved?.id) {
         const report = document.createElement('button');
         report.type = 'button';
