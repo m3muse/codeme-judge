@@ -195,10 +195,10 @@ function list(course) {
   const rows = catalog[course].map(({ source, title }, index) => {
     const key = course + ':' + source;
     const open = samples[course][source];
-    // 내 성공률: 내 정답 제출 수 ÷ 내 전체 제출 수 (다른 학생·선생님 기록은 섞지 않는다)
-    const mine = attempts(key);
-    const right = mine.filter(row => row.verdict === 'accepted').length;
-    const rate = mine.length ? Math.round(1000 * right / mine.length) / 10 + '% <small class="rate-count">(' + right + '/' + mine.length + ')</small>' : '–';
+    // 내 기록: 처음 맞힐 때까지 몇 번 냈는지. 맞힌 뒤 다시 낸 제출은 세지 않는다(내 제출만, 최신순이라 뒤집어 본다)
+    const mine = attempts(key).slice().reverse();
+    const first = mine.findIndex(row => row.verdict === 'accepted');
+    const rate = first >= 0 ? (first + 1) + '번째에 해결' : mine.length ? mine.length + '번 시도' : '–';
     return '<tr><td class="problem-status">' + problemState(course, source) + '</td>' +
       '<td class="number">' + (index + 1) + '</td><td class="problem-title">' +
       (open ? '<a href="' + path(course, index + 1) + '">' + escape(title) + '</a>' : escape(title)) +
@@ -206,7 +206,7 @@ function list(course) {
   }).join('');
   display('<section class="paper"><h1>' + courses[course] + '</h1><div class="table-wrap"><table class="problem-list"><thead><tr>' +
     '<th class="problem-status" scope="col">내 상태</th><th class="number" scope="col">번호</th>' +
-    '<th scope="col">문제 제목</th><th class="number" scope="col">내 성공률</th>' +
+    '<th scope="col">문제 제목</th><th class="number" scope="col">내 기록</th>' +
     '</tr></thead><tbody>' + rows + '</tbody></table></div></section>');
 }
 
@@ -612,9 +612,11 @@ async function* submissionPages(select, filters) {
 
 async function ownSubmissions(accountId) {
   const rows = [];
-  for await (const page of submissionPages('problem_key,verdict', '&user_id=eq.' + encodeURIComponent(accountId))) {
+  for await (const page of submissionPages('problem_key,verdict,created_at', '&user_id=eq.' + encodeURIComponent(accountId))) {
     rows.push(...page);
   }
+  // id는 무작위 uuid라 시간 순서가 아니다. 새 제출을 앞에 넣는(unshift) 것과 맞춰 최신순으로 둔다.
+  rows.sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
   return rows;
 }
 
