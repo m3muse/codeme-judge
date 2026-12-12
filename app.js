@@ -5,6 +5,9 @@ import { samples } from './problems.js';
 import { grade, preload } from './judge.js';
 import { watchClassroom, watchAccess } from './realtime.js';
 
+// 파이썬 파일을 배포와 상관없이 브라우저에 보관하는 서비스 워커(sw.js). 안 되는 브라우저에서는 예전처럼 받는다
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(error => console.warn('서비스 워커 등록 실패:', error));
+
 const screen = document.querySelector('#screen');
 const navigation = document.querySelector('#navigation');
 const courses = ['파이썬 기초 123', '파이썬 알고리즘 I', '파이썬 알고리즘 II'];
