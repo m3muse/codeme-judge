@@ -241,6 +241,18 @@
       "source": 63
     },
     {
+      "title": "이름 : 점수 split + strip",
+      "source": 129
+    },
+    {
+      "title": "빈칸 빼고 리스트(append)",
+      "source": 130
+    },
+    {
+      "title": "Gmail 사용자 찾기",
+      "source": 131
+    },
+    {
       "title": "join 하이픈",
       "source": 64
     },

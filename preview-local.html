@@ -490,6 +490,9 @@ const samples = [
     126: grammar("문자열이 한 줄에 입력돼요.", "앞에서부터 읽었을 때와 뒤에서부터 읽었을 때가 같으면 True, 다르면 False를 출력하세요. 대소문자와 공백을 모두 비교해요.", "text = input()\nprint(text == text[::-1])", "level", "Level", "가나다", "가나가", "a b a", ""),
     127: grammar("정수가 하나 이상 공백으로 구분되어 입력돼요.", "평균을 소수 둘째 자리까지 출력하세요.", "def average(values):\n    return sum(values) / len(values)\nprint(f\"{average(list(map(int, input().split()))):.2f}\")", "1 2 4", "0", "-2 -6", "23", "1 2"),
     128: grammar("영문 단어가 하나 이상 공백으로 구분되어 입력돼요.", "각 단어의 첫 글자를 대문자로, 그 밖의 글자를 소문자로 바꿔 공백으로 구분해 출력하세요.", "print(*(word.capitalize() for word in input().split()))", "hELLo woRLD", "a b c", "PYTHON", "  pyTHon   PROGRAMMING  ", "hello World"),
+    129: grammar("'이름 : 점수' 항목이 쉼표로 이어진 한 줄이 입력돼요. 맨 앞과 맨 뒤, 쉼표와 콜론 주변에 공백이 있을 수 있어요.", "사람마다 '이름 점수'를 한 줄씩 출력하세요.", "for item in input().split(\",\"):\n    name, score = item.split(\":\")\n    print(name.strip(), score.strip())", "  Alice : 85 , Bob : 92 , Charlie : 78 , David : 95  ", "A:1,B:2", "  Sean   :   100  ", "  민수 : 70 ,지우: 88 , 하늘 :9 "),
+    130: grammar("과일 이름이 쉼표로 이어진 한 줄이 입력돼요. 이름 앞뒤에 공백이 있을 수 있고, 쉼표 사이가 비어 있거나 공백만 있는 칸도 있어요.", "각 이름의 앞뒤 공백을 지우고 빈 칸은 뺀 다음, append로 리스트에 모아 그 리스트를 출력하세요.", "x = []\nfor word in input().split(\",\"):\n    word = word.strip()\n    if word:\n        x.append(word)\nprint(x)", " apple, banana, , orange,  , grape, mango, ", ", , kiwi,lemon", "peach,plum,pear", " , ,, ", "  melon  "),
+    131: grammar("이메일 주소가 세미콜론(;)으로 이어진 한 줄이 입력돼요. 맨 앞과 맨 뒤, 세미콜론 주변에 공백이 있을 수 있어요.", "도메인이 gmail.com인 주소의 아이디(@ 앞부분)를 나온 순서대로 한 줄씩 출력하세요. 마지막 줄에는 'Total Gmail users: 개수'를 출력하세요.", "count = 0\nfor email in input().split(\";\"):\n    user, domain = email.strip().split(\"@\")\n    if domain == \"gmail.com\":\n        print(user)\n        count += 1\nprint(\"Total Gmail users:\", count)", "  alice@gmail.com ; bob@yahoo.com ; charlie@gmail.com ; david@outlook.com  ", "bob@yahoo.com ; david@outlook.com", "a@gmail.com;b@gmail.com;c@gmail.com", "  solo@gmail.com  ", "kim@gmail.co.kr ; lee@gmail.com ; park@mygmail.com"),
     86: { ...grammar('입력은 빈 줄 한 줄이에요.', '1부터 6 사이의 정수 하나를 무작위로 출력하세요.', 'import random\nprint(random.randint(1, 6))', ''), random: { minimum: 1, maximum: 6, count: 50, distinct: 4 } },
     87: { ...grammar('입력은 빈 줄 한 줄이에요.', '10부터 29 사이의 정수 하나를 무작위로 출력하세요.', 'import random\nprint(random.randint(10, 29))', ''), random: { minimum: 10, maximum: 29, count: 50, distinct: 10 } },
     99: grammar('1 이상 9 이하인 정수 n이 입력돼요.', "첫 줄에는 1을 n번, 둘째 줄에는 2를 n번 출력해요. 마지막 줄에는 n을 n번 출력하세요.", "n = int(input())\nfor row in range(1, n + 1):\n    print(str(row) * n)", '5', '1', '2', '4', '6', '9'),
@@ -967,6 +970,18 @@ async function loadFile(name) { return name === 'catalog.json' ? [
     {
       "title": "split + strip",
       "source": 63
+    },
+    {
+      "title": "이름 : 점수 split + strip",
+      "source": 129
+    },
+    {
+      "title": "빈칸 빼고 리스트(append)",
+      "source": 130
+    },
+    {
+      "title": "Gmail 사용자 찾기",
+      "source": 131
     },
     {
       "title": "join 하이픈",
@@ -1849,6 +1864,15 @@ async function loadFile(name) { return name === 'catalog.json' ? [
   ],
   "0:128": [
     "Hello World"
+  ],
+  "0:129": [
+    "Alice 85\nBob 92\nCharlie 78\nDavid 95"
+  ],
+  "0:130": [
+    "['apple', 'banana', 'orange', 'grape', 'mango']"
+  ],
+  "0:131": [
+    "alice\ncharlie\nTotal Gmail users: 2"
   ],
   "1:1": [
     "124000",
