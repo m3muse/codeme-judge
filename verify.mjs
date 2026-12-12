@@ -5,7 +5,7 @@ import { samples } from './problems.js';
 import { normalize } from './judge.js';
 
 const catalog = JSON.parse(readFileSync('catalog.json', 'utf8'));
-assert.deepEqual(catalog.map(rows => rows.length), [126, 64]);
+assert.deepEqual(catalog.map(rows => rows.length), [127, 64]);
 for (const [index, rows] of catalog.entries()) {
   for (const { source, title } of rows) {
     assert(samples[index][source], `문제 미구현 ${index}:${source} (${title})`);
@@ -95,6 +95,7 @@ const alternatives = {
   '0:129': "line = input()\nfor part in line.split(\",\"):\n    pair = part.split(\":\")\n    print(pair[0].strip() + \" \" + pair[1].strip())",
   '0:130': "print([w.strip() for w in input().split(\",\") if w.strip()])",
   '0:131': "users = [e.strip() for e in input().split(\";\")]\nfound = [e.split(\"@\")[0] for e in users if e.endswith(\"@gmail.com\")]\nfor name in found:\n    print(name)\nprint(f\"Total Gmail users: {len(found)}\")",
+  '0:132': "pairs = [p.split(\":\") for p in input().split(\",\")]\nnames = [n.strip() for n, s in pairs]\nscores = [int(s) for n, s in pairs]\nupper_class = [n for n, s in zip(names, scores) if s >= 60]\nprint(\"Passed :\", \" - \".join(upper_class))\nprint(\"Average :\", \"%.1f\" % (sum(scores) / len(scores)))",
   '0:57': "print(input().replace(\",\", \"\\n\"))",
   '0:58': "address = input().split(\"://\", 1)[1]\nfor separator in \"/?#\":\n    address = address.split(separator, 1)[0]\nprint(address.lower().split(\".\")[-1])",
   '0:59': "host = input().split(\"://\", 1)[1]\nfor separator in \"/?#\":\n    host = host.split(separator, 1)[0]\nprint(host[4:].lower())",

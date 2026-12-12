@@ -31,6 +31,7 @@
 
 ## 2026-12-12
 
+- 선생님이 준 '통과한 학생과 전체 평균'(source 132)을 Gmail 사용자 찾기 바로 뒤 64번에 넣었다. 60점 이상 이름을 upper_class에 모아 `Passed : Tom - Emma - Mike`, 둘째 줄 `Average : 71.0`(60점 미만까지 포함한 전체 평균, 소수 첫째 자리). 선생님 요청으로 지문에 '전체 평균'과 예시 계산식을 적었다. `npm run verify` 191문제 통과, preview-local.html 정답 제출 6/6 확인.
 - 선생님이 준 split·strip 문제 3개를 파이썬 기초 'split + strip'(화면 60번) 바로 뒤 61~63번에 넣었다: 이름 : 점수 split + strip(source 129), 빈칸 빼고 리스트(append)(130, 리스트 그대로 출력), Gmail 사용자 찾기(131, 마지막 줄 `Total Gmail users: N`). 선생님 예시의 `David 9512`는 오타로 보고 95로 했다. 대체 풀이를 넣고 verify.mjs 개수를 126으로 바꿨다. `npm run verify` 190문제 통과, preview-local.html에서 Gmail 문제 정답 제출 5/5 확인.
 - 문제 목록의 '내 성공률'을 '내 기록'으로 바꿨다(선생님 결정). 성공률은 맞힌 뒤 다시 내면 올라가서(틀림·맞음 1/2 → 한 번 더 맞음 2/3) 처음 맞힐 때까지 낸 횟수로 `2번째에 해결`, 못 맞혔으면 `3번 시도`로 보인다. app.js는 제출 id가 무작위 uuid라 created_at 최신순으로 정렬해 둔다. preview-local.html에서 예시 제출로 표를 확인했다(index.html은 로그인이 필요해 같은 코드를 문법 검사만).
 
