@@ -5,7 +5,7 @@ import { samples } from './problems.js';
 import { normalize } from './judge.js';
 
 const catalog = JSON.parse(readFileSync('catalog.json', 'utf8'));
-assert.deepEqual(catalog.map(rows => rows.length), [127, 64]);
+assert.deepEqual(catalog.map(rows => rows.length), [126, 64]);
 for (const [index, rows] of catalog.entries()) {
   for (const { source, title } of rows) {
     assert(samples[index][source], `문제 미구현 ${index}:${source} (${title})`);
@@ -139,7 +139,6 @@ const alternatives = {
   '0:26': "word = input()\nprint(word.upper(), word.lower(), sep=\"\\n\")",
   '0:27': "print(sum(1 for char in input()))",
   '0:28': "text, target = input(), input()\nprint(sum(char == target for char in text))",
-  '0:29': "parts = input().split()\nprint(parts[1] < parts[0])\nprint(int(parts[1]) < int(parts[0]))",
   '0:30': "print([int(value) for value in input().split()])",
   '0:31': "values = sorted(map(int, input().split()))\nprint(values[0], values[-1])",
   '0:32': "values = [int(value) for value in input().split()]\ntotal = 0\nfor value in values:\n    total += value\nprint(\"{} {:.2f}\".format(total, total / len(values)))",

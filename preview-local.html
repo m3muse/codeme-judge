@@ -439,7 +439,6 @@ const samples = [
     26: grammar("영문자로 된 단어가 한 줄에 입력돼요.", "대문자로 변환한 결과와 소문자로 변환한 결과를 한 줄씩 출력하세요.", "word = input()\nprint(word.upper())\nprint(word.lower())", "PyThOn", "a", "ABC", "xyz", "CodeME"),
     27: grammar("문자열이 한 줄에 입력돼요.", "공백을 포함한 글자 수를 출력하세요.", "print(len(input()))", "hi there", "", "한글", "  a ", "12345"),
     28: grammar("첫 줄에 문자열, 둘째 줄에 찾을 글자 하나가 입력돼요.", "찾을 글자가 나온 횟수를 출력하세요.", "text = input()\nprint(text.count(input()))", "banana\na", "hello\nz", "가가나\n가", "aaaa\na", "Aa\na"),
-    29: grammar("공백으로 구분된 0 이상인 정수 두 개가 입력돼요.", "두 값을 문자열로 비교한 결과와 정수로 비교한 결과를 한 줄씩 출력하세요. 각각 첫 값이 둘째 값보다 크면 True, 아니면 False예요.", "a, b = input().split()\nprint(a > b)\nprint(int(a) > int(b))", "9 12", "3 2", "10 9", "100 1", "2 2"),
     30: grammar("한 줄에 정수들이 공백으로 구분되어 입력돼요.", "정수를 입력 순서대로 담은 파이썬 리스트 형태로 출력하세요.", "print(list(map(int, input().split())))", "1 -2 3", "0", "9 8 7", "8 8", "-10 2"),
     31: grammar("정수가 하나 이상 공백으로 구분되어 입력돼요.", "최솟값과 최댓값을 공백으로 구분해 출력하세요.", "values = list(map(int, input().split()))\nprint(min(values), max(values))", "4 2 9", "5", "-2 -9 -1", "0 3 -1", "8 8"),
     32: grammar("정수가 하나 이상 공백으로 구분되어 입력돼요.", "합과 산술 평균을 공백으로 구분해 출력하세요. 평균은 소수 둘째 자리까지 표시하세요.", "values = list(map(int, input().split()))\ntotal = sum(values)\nprint(total, f\"{total / len(values):.2f}\")", "1 2 4", "5", "-8 -2", "0 0 0", "10 10 11 12"),
@@ -887,11 +886,6 @@ async function loadFile(name) { return name === 'catalog.json' ? [
       "title": "count",
       "source": 28,
       "level": 2
-    },
-    {
-      "title": "형변환 비교",
-      "source": 29,
-      "level": 1
     },
     {
       "title": "리스트로 출력",
@@ -1795,9 +1789,6 @@ async function loadFile(name) { return name === 'catalog.json' ? [
   ],
   "0:28": [
     "3"
-  ],
-  "0:29": [
-    "True\nFalse"
   ],
   "0:30": [
     "[1, -2, 3]"
