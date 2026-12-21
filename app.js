@@ -22,7 +22,9 @@ let catalog;
 let examples;
 let submissions = [];
 let disposeClassroom;
-let summary = {};
+// 교사 제출·초안은 본인 소유. 수업 진도는 화면 표시용으로만 보관한다.
+let lesson;
+let checkingAccess = false;
 const drafts = new Map();
 
 async function loadFile(name) {
@@ -138,20 +140,41 @@ function intro() {
   return '<div class="intro">' + mascot('mascot intro-cat') + '<h1>파이썬 좀 치냐?<span>드루와.</span></h1></div>';
 }
 
-function attempts(key) {
-  return submissions.filter(row => row.problem_key === key);
+function progressRows() {
+  if (checkingAccess) return null;
+  return lesson ? lesson.rows : submissions;
 }
-const hasAccepted = key => attempts(key).some(row => row.verdict === 'accepted');
+
+function progressName() {
+  return checkingAccess ? '수업 확인 중…' : lesson ? lesson.name + ' 학생' : user.name;
+}
+
+function progressLabel() {
+  return lesson || checkingAccess ? progressName() : '내 상태';
+}
+
+function paintProgress() {
+  if (screen.querySelector('.track')) return home();
+  for (const label of document.querySelectorAll('[data-progress-label]')) {
+    label.textContent = label.closest('.editor') && !lesson && !checkingAccess ? '' : progressLabel();
+  }
+  for (const cell of document.querySelectorAll('[data-progress-key]')) {
+    const badge = problemState(...cell.dataset.progressKey.split(':'));
+    if (cell.innerHTML !== badge) cell.innerHTML = badge;
+  }
+}
 
 function home() {
+  const rows = progressRows();
+  const solved = new Set(rows?.filter(row => row.verdict === 'accepted').map(row => row.problem_key));
   const track = (index) => {
-    const count = catalog[index].filter(problem => hasAccepted(index + ':' + problem.source)).length;
+    const count = rows ? catalog[index].filter(problem => solved.has(index + ':' + problem.source)).length : '–';
     const total = catalog[index].length;
     return '<section class="track"><div><a href="' + path(index) + '">' + courses[index] +
       '</a><b>' + count + ' / ' + total + '</b></div><progress aria-label="' + courses[index] +
-      ' 진도" max="' + total + '" value="' + count + '">' + count + ' / ' + total + '</progress></section>';
+      ' 진도" max="' + total + '"' + (rows ? ' value="' + count + '"' : '') + '>' + count + ' / ' + total + '</progress></section>';
   };
-  display('<div class="split"><section class="desk"><h1>' + escape(user.name) + '</h1>' + track(0) + track(1) +
+  display('<div class="split"><section class="desk"><h1>' + escape(progressName()) + '</h1>' + track(0) + track(1) +
     '</section><section class="paper"><h2>이용 규칙</h2><ul class="rules">' +
     '<li><code>input()</code>의 괄호는 비워 주세요.</li><li><strong>예시 실행</strong>은 화면에 나온 예시로 코드를 확인해요. 기록은 남지 않아요.</li>' +
     '<li><strong>제출</strong>하면 여러 가지 입력으로 코드를 검사해요. 모든 테스트를 통과해야 정답이에요.</li></ul></section></div>');
@@ -159,7 +182,10 @@ function home() {
 
 function problemState(course, source) {
   const key = course + ':' + source;
-  const state = hasAccepted(key) ? '✓ 해결' : attempts(key).length ? '도전 중' : samples[course][source] ? '새 문제' : '준비 중';
+  const rows = progressRows();
+  if (!rows) return '<span class="problem-badge">–</span>';
+  const attempts = rows.filter(row => row.problem_key === key);
+  const state = attempts.some(row => row.verdict === 'accepted') ? '✓ 해결' : attempts.length ? '도전 중' : samples[course][source] ? '새 문제' : '준비 중';
   const badgeClass = state === '✓ 해결' ? ' is-accepted' : state === '도전 중' ? ' is-attempted' : '';
   return '<span class="problem-badge' + badgeClass + '">' + state + '</span>';
 }
@@ -167,7 +193,8 @@ function problemState(course, source) {
 // 문제 풀이 화면의 '문제 목록 ▾': 화면을 떠나지 않고 버튼 아래로 과정의 문제 목록을 펼친다.
 function problemMenu(course, number) {
   const rows = catalog[course].map(({ source, title }, index) => {
-    const label = problemState(course, source) + '<span class="number">' + (index + 1) + '</span><span class="problem-menu-title">' +
+    const label = '<span data-progress-key="' + course + ':' + source + '">' + problemState(course, source) + '</span>' +
+      '<span class="number">' + (index + 1) + '</span><span class="problem-menu-title">' +
       escape(title) + '</span>';
     return '<li' + (index + 1 === number ? ' aria-current="true"' : '') + '>' + (samples[course][source]
       ? '<a href="' + path(course, index + 1) + '">' + label + '</a>' : '<span class="is-closed">' + label + '</span>') + '</li>';
@@ -201,13 +228,13 @@ function list(course) {
   }
   const rows = catalog[course].map(({ source, title, level }, index) => {
     const open = samples[course][source];
-    return '<tr><td class="problem-status">' + problemState(course, source) + '</td>' +
+    return '<tr><td class="problem-status" data-progress-key="' + course + ':' + source + '">' + problemState(course, source) + '</td>' +
       '<td class="number">' + (index + 1) + '</td><td class="problem-title">' +
       (open ? '<a href="' + path(course, index + 1) + '">' + escape(title) + '</a>' : escape(title)) +
       '</td><td class="difficulty">' + difficulty(level) + '</td></tr>';
   }).join('');
   display('<section class="paper"><h1>' + courses[course] + '</h1><div class="table-wrap"><table class="problem-list"><thead><tr>' +
-    '<th class="problem-status" scope="col">내 상태</th><th class="number" scope="col">번호</th>' +
+    '<th class="problem-status" scope="col" data-progress-label>' + escape(progressLabel()) + '</th><th class="number" scope="col">번호</th>' +
     '<th scope="col">문제 제목</th><th class="difficulty" scope="col">난이도</th>' +
     '</tr></thead><tbody>' + rows + '</tbody></table></div></section>');
 }
@@ -300,7 +327,9 @@ function solve(course, number) {
   const workspace = '<div class="workspace">' +
     '<section class="result" aria-label="실행 및 채점 결과" tabindex="-1" hidden><div class="result-head"><h2>실행 결과</h2><span class="verdict" role="status"></span></div>' +
     '<div class="result-detail"></div></section><section class="desk editor">' +
-    '<header class="editor-head"><strong>내 코드</strong><span class="editor-state" data-my-state>' + problemState(course, item.source) + '</span></header>' + given +
+    '<header class="editor-head"><strong>내 코드</strong><span class="editor-state">' +
+    '<span data-progress-label>' + (lesson || checkingAccess ? escape(progressName()) : '') + '</span> ' +
+    '<span data-progress-key="' + key + '">' + problemState(course, item.source) + '</span></span></header>' + given +
     '<textarea class="code" aria-label="내 코드" maxlength="50000" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>' +
     '<div class="actions"><button class="key" type="button" data-run>예시 실행</button><button class="key primary" type="button" data-submit>제출</button></div></section>' +
     '<p class="draft-feedback error" role="alert" hidden></p></div>';
@@ -549,10 +578,10 @@ function solve(course, number) {
           localStorage.setItem('codeme-demo-submissions', JSON.stringify(submissions));
         } else {
           [saved] = await request('/rest/v1/submissions', { method: 'POST', body: row, prefer: 'return=representation' });
+          if (user?.id !== accountId) return;
           submissions.unshift(saved);
         }
-        const mine = screen.querySelector('[data-my-state]');
-        if (status.isConnected && mine) mine.innerHTML = problemState(course, item.source);
+        if (!lesson) paintProgress();
       }
       const countText = result.count && !(verdict !== 'accepted' && result.passed === result.count)
         ? result.passed + ' / ' + result.count + ' 통과' : '';
@@ -637,15 +666,13 @@ async function ownSubmissions(accountId) {
 async function loadStudentData() {
   if (!user || user.status !== 'approved' || user === preview) return;
   const accountId = user.id;
-  const [rows, saved, stats] = await Promise.all([
+  const [rows, saved] = await Promise.all([
     ownSubmissions(accountId),
-    request('/rest/v1/drafts?select=problem_key,code&user_id=eq.' + encodeURIComponent(accountId)),
-    request('/rest/v1/rpc/problem_stats', { method: 'POST', body: {} })
+    request('/rest/v1/drafts?select=problem_key,code&user_id=eq.' + encodeURIComponent(accountId))
   ]);
   if (user?.id !== accountId) return;
   submissions = rows;
   for (const row of saved) drafts.set(row.problem_key, row.code);
-  summary = Object.fromEntries(stats.map(row => [row.problem_key, row]));
 }
 
 async function teacherProgress(students) {
@@ -880,7 +907,7 @@ async function teacher(section) {
     students.map(student => '<tr><td>' + escape(student.name) + '</td><td>' + escape(student.login_id ?? '') + '</td><td>' + escape(schoolName(student.school)) + '</td><td>' +
       escape(student.birthday) + '</td><td>' + ({ pending: '승인 대기', approved: '승인', withdrawn: '탈퇴' })[student.status] +
       '</td><td class="number">' + progressCell(student, 0) + '</td><td class="number">' + progressCell(student, 1) +
-      '</td><td><button class="key" data-student="' + student.id + '" data-next="' + (student.status === 'approved' ? 'withdrawn' : 'approved') +
+      '</td><td><button class="key" data-name="' + escape(student.name) + '" data-student="' + student.id + '" data-next="' + (student.status === 'approved' ? 'withdrawn' : 'approved') +
       '">' + ({ pending: '승인하기', approved: '탈퇴 시키기', withdrawn: '복구 시키기' })[student.status] + '</button></td></tr>').join('') +
     '</tbody></table></div><hr><h2>오답 순위</h2><p>승인된 학생의 오답 제출이 많은 문제를 최대 10개 표시해요.</p>' +
     (progress ? wrongRanking(progress.wrong) : '<p>진도와 오답 기록을 불러오지 못했어요. 페이지를 새로고침해 주세요.</p>') +
@@ -911,7 +938,14 @@ async function teacher(section) {
       } else {
         await request('/rest/v1/rpc/accept_report', { method: 'POST', body: { target: button.dataset.accept } });
       }
-      await teacher(section);
+      if (button.dataset.student && panel.isConnected) {
+        if (button.dataset.next === 'withdrawn') {
+          teacherAccess = teacherAccess.filter(row => row.user_id !== button.dataset.student);
+          renderRequests();
+        }
+        void refreshRequests();
+      }
+      if (panel.isConnected) await teacher(section);
     } catch (error) {
       button.disabled = false;
       alertText(panel.querySelector('[role="status"]'), error.message);
@@ -940,10 +974,12 @@ const accessOpen = () => !needsAccess() || access.allowedUntil > Date.now();
 const clockTime = value => new Date(value).toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' });
 
 async function loadAccess() {
+  const account = user;
   let row;
   try {
     [row] = await request('/rest/v1/class_access?select=requested_at,allowed_until&user_id=eq.' + user.id);
   } catch (error) {
+    if (user !== account || !accessWatch) return;
     // 마이그레이션 전 DB(테이블 없음)에서는 예전처럼 잠그지 않는다. DB 규칙도 아직 없어서 같은 동작이다.
     if (error.code === 'PGRST205' || error.code === '42P01') {
       access = { allowedUntil: Infinity, requestedAt: 0 };
@@ -952,6 +988,7 @@ async function loadAccess() {
     }
     throw error;
   }
+  if (user !== account || !accessWatch) return;
   access = { allowedUntil: Date.parse(row?.allowed_until ?? '') || 0, requestedAt: Date.parse(row?.requested_at ?? '') || 0 };
   accessLoadedFor = user.id;
   clearTimeout(accessTimer);
@@ -961,9 +998,12 @@ async function loadAccess() {
 
 async function studentAccessChanged() {
   if (!needsAccess()) return;
-  const before = accessOpen();
-  try { await loadAccess(); } catch { return; }
-  if (before !== accessOpen()) void route().catch(showError);
+  const account = user;
+  try { await loadAccess(); } catch { /* 연결이 끊겨도 로컬 만료 시각에 잠근다. */ }
+  if (account !== user || !accessWatch) return;
+  // 만료 타이머가 실행될 때는 accessOpen()이 이미 false다. 표시 중인 화면과 비교한다.
+  const gated = Boolean(screen.querySelector('.access-gate'));
+  if (gated !== !accessOpen()) void route().catch(showError);
 }
 
 function startAccessWatch() {
@@ -990,7 +1030,10 @@ function startAccessWatch() {
     clearTimeout(accessTimer);
     stop?.();
   };
-  if (teacherMode) void refresh();
+  if (teacherMode) {
+    checkingAccess = true;
+    void refresh();
+  }
 }
 
 function stopAccessWatch() {
@@ -998,6 +1041,13 @@ function stopAccessWatch() {
   accessWatch = undefined;
   accessLoadedFor = undefined;
   access = { allowedUntil: 0, requestedAt: 0 };
+  ++accessRevision;
+  preferredStudent = undefined;
+  clearInterval(classClock);
+  classClock = undefined;
+  lesson?.stop();
+  lesson = undefined;
+  checkingAccess = false;
   teacherAccess = [];
   accessBar.hidden = true;
   accessBar.replaceChildren();
@@ -1049,24 +1099,118 @@ function tickClassClock() {
   }
 }
 
+// 한 브라우저 탭에서 고른 수업만 기억한다. 새 수업에서 같은 학생의 이전 선택을 재사용하지 않는다.
+let accessRevision = 0;
+let preferredStudent;
+const lessonKey = () => 'codeme-lesson:' + user.id;
+const sessionId = row => row.user_id + ':' + row.allowed_until;
+
+function startLesson(row) {
+  const current = { id: row.user_id, name: row.profiles.name, session: sessionId(row), rows: null };
+  const end = Date.parse(row.allowed_until);
+  let stop;
+  let reconnect;
+  let refreshing = false;
+  let queued = false;
+  async function refresh() {
+    if (lesson !== current) return;
+    // 초안 저장까지 같은 알림을 쓰므로 연속 알림은 조회 완료 후 한 번 더 처리한다.
+    if (refreshing) { queued = true; return; }
+    refreshing = true;
+    const filters = '&user_id=eq.' + encodeURIComponent(current.id) +
+      '&profiles.role=eq.student&profiles.status=eq.approved&profiles.class_access.allowed_until=eq.' +
+      encodeURIComponent(row.allowed_until) + '&profiles.class_access.allowed_until=gt.now';
+    const rows = [];
+    try {
+      // 전체 문제 변경 알림에는 학생 ID가 없다. 알림 자체를 기록으로 쓰지 않고 해당 수업만 다시 읽는다.
+      for await (const page of submissionPages('user_id,problem_key,verdict,profiles!inner(class_access!inner(allowed_until))', filters)) {
+        if (lesson !== current) return;
+        for (const { user_id, problem_key, verdict } of page) {
+          if (user_id === current.id) rows.push({ problem_key, verdict });
+        }
+      }
+      if (lesson !== current || Date.now() >= end) return;
+      current.rows = rows;
+    } catch {
+      if (lesson !== current) return;
+      current.rows = null;
+    } finally {
+      refreshing = false;
+      if (queued) {
+        queued = false;
+        void refresh();
+      }
+    }
+    paintProgress();
+  }
+  function connect() {
+    if (lesson !== current) return;
+    const retry = () => { reconnect = setTimeout(connect, 5000); };
+    try {
+      stop = watchClassroom(undefined, refresh, {
+        url: supabaseUrl, publishableKey: supabasePublishableKey, accessToken, onDisconnect: retry
+      });
+    } catch { retry(); }
+  }
+  current.stop = () => {
+    clearTimeout(reconnect);
+    stop?.();
+  };
+  current.refresh = refresh;
+  lesson = current;
+  connect();
+}
+
+function selectLesson(row) {
+  const changed = checkingAccess || lesson?.session !== (row && sessionId(row));
+  checkingAccess = false;
+  if (changed) {
+    lesson?.stop();
+    lesson = undefined;
+    if (row) {
+      sessionStorage.setItem(lessonKey(), sessionId(row));
+      startLesson(row);
+    } else {
+      sessionStorage.removeItem(lessonKey());
+    }
+    paintProgress();
+  }
+  void lesson?.refresh();
+}
+
 async function refreshRequests() {
-  if (user?.role !== 'teacher') return;
+  if (user?.role !== 'teacher' || !accessWatch) return;
+  const version = ++accessRevision;
   const since = new Date(Date.now() - 2 * 3600000).toISOString();
   const filter = '(requested_at.gte."' + since + '",allowed_until.gt."' + new Date().toISOString() + '")';
   try {
-    teacherAccess = await request('/rest/v1/class_access?select=user_id,requested_at,allowed_until,profiles(name,login_id)' +
-      '&or=' + encodeURIComponent(filter) + '&order=requested_at.desc.nullslast');
+    const rows = await request('/rest/v1/class_access?select=user_id,requested_at,allowed_until,profiles!inner(name,login_id)' +
+      '&profiles.role=eq.student&profiles.status=eq.approved&or=' + encodeURIComponent(filter) + '&order=requested_at.desc.nullslast');
+    if (version !== accessRevision) return;
+    teacherAccess = rows;
   } catch {
+    if (version !== accessRevision) return;
+    lesson?.stop();
+    lesson = undefined;
+    checkingAccess = true;
+    teacherAccess = [];
+    accessBar.hidden = true;
+    accessBar.replaceChildren();
+    paintProgress();
     return;
   }
-  renderRequests();
+  renderRequests(preferredStudent);
+  preferredStudent = undefined;
 }
 
-function renderRequests() {
+function renderRequests(preferredId) {
   const now = Date.now();
   const open = row => Date.parse(row.allowed_until ?? '') > now;
   const waiting = teacherAccess.filter(row => row.requested_at && !open(row));
-  const active = teacherAccess.filter(open);
+  const active = teacherAccess.filter(open).sort((a, b) => Date.parse(b.allowed_until) - Date.parse(a.allowed_until));
+  const selected = sessionStorage.getItem(lessonKey());
+  selectLesson(active.find(row => row.user_id === preferredId) ??
+    active.find(row => sessionId(row) === selected) ?? active[0]);
   accessBar.hidden = !waiting.length && !active.length;
   accessBar.innerHTML = waiting.map(row => '<div class="access-row is-request"><span><strong>' + who(row.profiles) +
     '</strong> 입장 요청 · ' + clockTime(row.requested_at) + '</span><span class="actions">' +
@@ -1076,20 +1220,37 @@ function renderRequests() {
       const end = Date.parse(row.allowed_until);
       return '<div class="access-row is-class"><span><strong>' + escape(row.profiles?.name) + '</strong> 학생 수업 중 · ' +
         '<span class="class-timer" data-start="' + (end - classLength) + '" data-end="' + end + '">' + elapsed(end - classLength) + '</span>' +
-        '</span><span class="actions"><button class="key small" type="button" data-access="end" data-target="' +
+        '</span><span class="actions">' +
+        (active.length > 1 ? '<button class="key small" type="button" data-select="' + row.user_id + '"' +
+          (lesson?.id === row.user_id ? ' disabled>진도 보는 중' : '>진도 보기') + '</button>' : '') +
+        '<button class="key small" type="button" data-access="end" data-name="' + escape(row.profiles.name) + '" data-target="' +
         row.user_id + '">수업 끝</button></span></div>';
     }).join('');
   if (active.length && !classClock) classClock = setInterval(tickClassClock, 1000);
+  for (const button of accessBar.querySelectorAll('[data-select]')) {
+    button.addEventListener('click', () => {
+      preferredStudent = undefined;
+      renderRequests(button.dataset.select);
+    });
+  }
   for (const button of accessBar.querySelectorAll('[data-access]')) button.addEventListener('click', async () => {
     if (button.dataset.access === 'end' && !confirm(button.dataset.name + ' 학생의 수업을 끝낼까요?\n\n' +
       '학생 화면이 바로 잠겨서 더 풀 수 없어요.\n지금까지 쓴 코드는 저장돼 있고, 학생이 다시 로그인하면 입장 요청을 보낼 수 있어요.')) return;
     button.disabled = true;
+    const account = user;
     try {
       await request('/rest/v1/rpc/set_class_access', { method: 'POST', body: { target: button.dataset.target, action: button.dataset.access } });
+      if (account !== user || !accessWatch) return;
+      if (button.dataset.access === 'end') {
+        teacherAccess = teacherAccess.filter(row => row.user_id !== button.dataset.target);
+        renderRequests();
+      }
+      if (button.dataset.access === 'allow') preferredStudent = button.dataset.target;
+      await refreshRequests();
     } catch (error) {
+      button.disabled = false;
       alert(error.message);
     }
-    await refreshRequests();
   });
 }
 
@@ -1137,12 +1298,14 @@ async function route() {
     return;
   }
   if (view === 'signout') {
+    if (user?.role === 'teacher') sessionStorage.removeItem(lessonKey());
     stopAccessWatch();
+    display('');
+    navigation.replaceChildren();
     await logout().catch(() => {});
     user = null;
     drafts.clear();
     submissions = [];
-    summary = {};
     sessionStorage.removeItem('codeme-demo-active');
     navigation.hidden = true;
     location.replace('#login');

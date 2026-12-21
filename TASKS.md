@@ -103,3 +103,18 @@
 - 운영에서 탈퇴·복구와 신고 정답 처리를 실제로 눌러 확인한다.
 - 계정 완전 삭제와 비밀번호 초기화는 미구현이다.
 - 알고리즘 II 문제 범위를 정한다.
+
+## 2026-12-21
+
+- 가입 승인과 수업 입장을 구분했다. 교사의 개인 풀이와 수업 진도를 분리하고 수업 중인 학생을 바꾸거나 수업을 종료하면 진도와 구독을 함께 바꾼다. classroom_updates 알림을 받으면 선택한 학생의 문제 키와 판정만 다시 읽는다. 15초 주기 확인도 유지한다.
+- 신규 DB용 schema.sql 및 기존 DB용 migrations/20261221_lesson_progress.sql에 승인 취소 시 수업 종료, 미승인 계정의 기록 조회 제한을 반영했다. 기록은 삭제하지 않는다.
+- 로컬 회귀 검증은 저장소 루트에서 `npm install --no-save --package-lock=false --ignore-scripts ws@8 @electric-sql/pglite@0.6.3`, `node tests/lesson-db.mjs`, `node tests/lesson-db.mjs --upgrade`, `npm run verify`로 실행한다. 업그레이드 테스트는 로컬 Git의 d5ed4f2를 기준으로 가상 데이터가 있는 DB의 적용·재적용·복구·재적용을 비교한다.
+- 웹 검증은 EGO Lite 전용이다. PowerShell에서 아래 두 명령을 순서대로 실행한다. 첫 명령이 성공하면 두 번째 명령으로 테스트용 공간만 정리한다. 가상 REST·WebSocket과 로컬 Pyodide를 사용하고 운영 설정을 읽지 않는다.
+
+```powershell
+$url=([Uri](Resolve-Path tests/lesson-browser.mjs).Path).AbsoluteUri
+ego-browser nodejs -e "await import('$url')"
+ego-browser nodejs -e "const task=await useTaskSpace('CodeMe local lesson QA'); await task.finish({keep:[]})"
+```
+
+- 운영 반영은 보류했다. 적용 전 실제 정책·함수·트리거 정의와 데이터 복구 지점을 확보하고 이미 반영된 변경은 건너뛴다. rollback/20261221_lesson_progress.sql은 변경 전 정의가 d5ed4f2와 동일할 때만 사용한다. 실데이터 복구용 백업은 별도로 필요하다.

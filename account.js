@@ -44,7 +44,7 @@ export async function request(path, { method = 'GET', body, authenticated = true
   if (access) headers.Authorization = 'Bearer ' + access;
   if (prefer) headers.Prefer = prefer;
   const response = await fetch(supabaseUrl.replace(/\/$/, '') + path, {
-    method, headers, body: body === undefined ? undefined : JSON.stringify(body)
+    method, headers, cache: 'no-store', body: body === undefined ? undefined : JSON.stringify(body)
   });
   const text = await response.text();
   const data = text ? JSON.parse(text) : null;

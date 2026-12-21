@@ -1,5 +1,6 @@
 export function watchClassroom(key, onChange, options) {
-  return watchTable({ name: 'codeme-classroom:' + key, table: 'classroom_updates', filter: 'problem_key=eq.' + key }, onChange, options);
+  return watchTable({ name: 'codeme-classroom:' + (key ?? 'all'), table: 'classroom_updates',
+    filter: key ? 'problem_key=eq.' + key : undefined }, onChange, options);
 }
 
 // 입장 허락 변경 알림. filter가 없으면 (선생님) 모든 학생의 요청을 받는다.
@@ -48,6 +49,7 @@ function watchTable({ name, table, filter }, onChange, { url, publishableKey, ac
   });
 
   socket.addEventListener('message', ({ data }) => {
+    if (stopped) return;
     let message;
     try { message = JSON.parse(data); } catch { return; }
     const { event, ref, topic: channel, payload } = message;

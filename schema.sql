@@ -128,6 +128,21 @@ create table public.class_access (
   changed_at timestamptz not null default now()
 );
 
+-- 승인 해제 시 기존 수업도 종료한다. 복구해도 입장 허락은 다시 받아야 한다.
+create or replace function public.close_withdrawn_class() returns trigger
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  update public.class_access set requested_at = null, allowed_until = now(), changed_at = now()
+  where user_id = new.id and (requested_at is not null or allowed_until > now());
+  return new;
+end
+$$;
+revoke execute on function public.close_withdrawn_class() from public, anon, authenticated;
+drop trigger if exists codeme_close_withdrawn_class on public.profiles;
+create trigger codeme_close_withdrawn_class after update of status on public.profiles
+for each row when (new.status <> 'approved') execute function public.close_withdrawn_class();
+
 create function public.has_class_access() returns boolean
 language sql stable security definer set search_path = ''
 as $$
@@ -166,7 +181,7 @@ begin
     requested_at = null,
     changed_at = now()
   where user_id = target
-    and exists (select 1 from public.profiles where id = target and role = 'student');
+    and exists (select 1 from public.profiles where id = target and role = 'student' and status = 'approved');
 end
 $$;
 
@@ -189,11 +204,17 @@ grant insert, update on public.drafts to authenticated;
 create policy profiles_read on public.profiles for select to authenticated
 using (public.is_teacher() or (public.is_approved() and id = auth.uid()));
 create policy submissions_read on public.submissions for select to authenticated
-using (public.is_teacher() or (public.is_approved() and user_id = auth.uid()));
+using ((public.is_approved() and user_id = auth.uid()) or
+  (public.is_teacher() and exists (
+    select 1 from public.profiles p where p.id = submissions.user_id and p.role = 'student' and p.status = 'approved'
+  )));
 create policy submissions_insert on public.submissions for insert to authenticated
 with check (public.is_approved() and public.has_class_access() and user_id = auth.uid());
 create policy drafts_read on public.drafts for select to authenticated
-using (public.is_teacher() or (public.is_approved() and user_id = auth.uid()));
+using ((public.is_approved() and user_id = auth.uid()) or
+  (public.is_teacher() and exists (
+    select 1 from public.profiles p where p.id = drafts.user_id and p.role = 'student' and p.status = 'approved'
+  )));
 create policy drafts_insert on public.drafts for insert to authenticated
 with check (public.is_approved() and public.has_class_access() and user_id = auth.uid());
 create policy drafts_update on public.drafts for update to authenticated
