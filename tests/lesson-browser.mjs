@@ -23,6 +23,7 @@ const emit = table => {
   }
 };
 let delay, delayed = false;
+let legacyData = false;
 async function api(url, id, data, send) {
   const q = url.searchParams;
   const who = q.get('user_id')?.slice(3);
@@ -105,14 +106,24 @@ const server = createServer(async (req, res) => {
     res.setHeader('Content-Type',types[file.split('.').at(-1)] ?? 'application/octet-stream');
     res.setHeader('Content-Security-Policy', "default-src 'self' 'unsafe-inline' 'unsafe-eval' blob: data:; connect-src 'self' ws://127.0.0.1:*");
     const content = await readFile(new URL('../'+file,import.meta.url));
+    if (file.endsWith('.json')) res.setHeader('Cache-Control', 'no-store');
     if (file === 'catalog.json') {
       // 기존 번호와 배열 순서가 다른 경우를 만든다.
       const catalog = JSON.parse(content);
+      if (legacyData) {
+        for (const rows of catalog) for (const row of rows) delete row.number;
+        return res.end(JSON.stringify(catalog));
+      }
       const rows = catalog[0];
       const before = rows.findIndex(row => row.source === 35);
       const append = rows.findIndex(row => row.source === 36);
       [rows[before], rows[append]] = [rows[append], rows[before]];
       return res.end(JSON.stringify(catalog));
+    }
+    if (legacyData && file === 'examples.json') {
+      const examples = JSON.parse(content);
+      examples['0:36'].pop();
+      return res.end(JSON.stringify(examples));
     }
     if (file === 'problems.js') return res.end(content.toString() + '\ndelete samples[0][35];\n');
     if (file !== 'index.html') return res.end(content);
@@ -273,6 +284,15 @@ try {
   await t.waitForFunction(title => [...document.querySelectorAll('[data-comparison] tr')].some(row =>
     row.querySelector('.problem-title')?.textContent === title &&
     row.querySelector('.number').textContent === '33' && row.textContent.includes('✓ 해결')), appendTitle);
+  legacyData = true;
+  await b.goto(origin + '/?b#course/1/33');
+  await b.reload();
+  await b.waitForFunction(title => document.querySelector('.solve h1')?.textContent === title, appendTitle);
+  assert.deepEqual(await b.evaluate(() => [...document.querySelectorAll('.sample pre')].map(pre => pre.textContent)),
+    ['1 3\n5', '[1, 3, 5]']);
+  legacyData = false;
+  await b.reload();
+  await b.waitForFunction(() => document.querySelectorAll('.sample').length === 2);
   await go('teacher');
   await clickWhenReady(t,'[data-student="b"]');
   await waitFor(()=>live() === 0);

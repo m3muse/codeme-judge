@@ -1,7 +1,7 @@
 import { accessToken, connected, schools, schoolName, cleanName, cleanEmail, validEmail, passwordMin, signup, login, logout, currentUser, request } from './account.js';
 import { mascot, startMascots } from './mascot.js';
 import { supabaseUrl, supabasePublishableKey } from './config.js';
-import { samples } from './problems.js';
+import { samples } from './problems.js?v=python-26d27b5';
 import { grade, preload } from './judge.js';
 import { watchClassroom, watchAccess } from './realtime.js';
 
@@ -28,7 +28,7 @@ let checkingAccess = false;
 const drafts = new Map();
 
 async function loadFile(name) {
-  const result = await fetch('./' + name);
+  const result = await fetch('./' + name + '?v=python-26d27b5');
   if (!result.ok) throw new Error('문제 정보를 불러오지 못했어요.');
   return result.json();
 }
@@ -318,11 +318,12 @@ function solve(course, number) {
   const given = course ? '<div class="given"><strong>주어진 변수</strong><pre>' + escape(coding({ ...problem.constants, ...test.variables })) + '</pre></div>' : '';
   const exercise = '<section class="spec">' + (course ? '<h3>규칙</h3><p>' + escape(problem.rule) : '<h3>입력</h3><p>' + escape(problem.input)) + '</p></section>';
   // 예시가 하나면 카드 제목 없이, 둘 이상이면 '예시 1', '예시 2'
-  const shown = problem.cases.slice(0, problem.examples ?? 1);
+  const outputs = examples[key] ?? [];
+  const shown = problem.cases.slice(0, Math.min(problem.examples ?? 1, outputs.length));
   const illustrated = shown.map((example, index) =>
     '<section class="sample">' + (shown.length > 1 ? '<h3>예시 ' + (index + 1) + '</h3>' : '') +
     compare(course ? '주어진 값' : '입력 예시', '출력 예시', course ? coding({ ...problem.constants, ...example.variables }) : example.stdin,
-      examples[key][index]) + '</section>').join('');
+      outputs[index]) + '</section>').join('');
   const open = catalog[course].filter(({ source }) => samples[course][source]).map(({ number }) => number);
   const current = open.indexOf(number);
   const next = open[current + 1] ? path(course, open[current + 1]) : '';
@@ -1352,6 +1353,8 @@ function loadDemo() {
 
 async function init() {
   [catalog, examples, user] = await Promise.all([loadFile('catalog.json'), loadFile('examples.json'), currentUser()]);
+  // 배포 전 카탈로그가 남아 있으면 당시 링크 번호를 복원한다.
+  for (const rows of catalog) rows.forEach((item, index) => { item.number ??= index + 1; });
   if (!connected && sessionStorage.getItem('codeme-demo-active') === 'yes') {
     user = preview;
     loadDemo();
