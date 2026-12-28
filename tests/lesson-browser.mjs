@@ -10,7 +10,8 @@ const profiles = {
 };
 const submissions = [
   { id: '1', user_id: 't', problem_key: '0:4', verdict: 'accepted' },
-  { id: '2', user_id: 'a', problem_key: '0:3', verdict: 'wrong' }
+  { id: '2', user_id: 'a', problem_key: '0:3', verdict: 'wrong' },
+  { id: 'old-append', user_id: 'b', problem_key: '0:36', verdict: 'accepted' }
 ];
 const access = {};
 const sockets = new Map();
@@ -104,6 +105,16 @@ const server = createServer(async (req, res) => {
     res.setHeader('Content-Type',types[file.split('.').at(-1)] ?? 'application/octet-stream');
     res.setHeader('Content-Security-Policy', "default-src 'self' 'unsafe-inline' 'unsafe-eval' blob: data:; connect-src 'self' ws://127.0.0.1:*");
     const content = await readFile(new URL('../'+file,import.meta.url));
+    if (file === 'catalog.json') {
+      // 기존 번호와 배열 순서가 다른 경우를 만든다.
+      const catalog = JSON.parse(content);
+      const rows = catalog[0];
+      const before = rows.findIndex(row => row.source === 35);
+      const append = rows.findIndex(row => row.source === 36);
+      [rows[before], rows[append]] = [rows[append], rows[before]];
+      return res.end(JSON.stringify(catalog));
+    }
+    if (file === 'problems.js') return res.end(content.toString() + '\ndelete samples[0][35];\n');
     if (file !== 'index.html') return res.end(content);
     // 이 서버의 가상 계정 탭에서만 확인 대화상자와 15초 대체 폴링을 제어한다.
     res.end(content.toString().replace('<head>',`<head><script>
@@ -167,7 +178,7 @@ try {
   await a.waitForSelector('textarea',{state:'visible'});
   await a.fill('textarea','print(input())');
   await a.click('[data-submit]');
-  await waitFor(()=>submissions.at(-1).user_id === 'a' && submissions.length >= 3);
+  await waitFor(()=>submissions.at(-1).user_id === 'a' && submissions.length >= 4);
   await check('가 학생','✓ 해결,도전 중,새 문제');
   assert.equal(submissions.at(-1).user_id,'a');
   await go('home');
@@ -185,7 +196,7 @@ try {
   await b.waitForSelector('textarea',{state:'visible'});
   await b.fill('textarea','print(999)');
   await b.click('[data-submit]');
-  await waitFor(()=>submissions.at(-1).user_id === 'b' && submissions.length >= 4);
+  await waitFor(()=>submissions.at(-1).user_id === 'b' && submissions.length >= 5);
   await check('나 학생','도전 중,새 문제,새 문제');
   await clickWhenReady(t,'[data-select="a"]');
   await check('가 학생','✓ 해결,도전 중,새 문제');
@@ -223,6 +234,45 @@ try {
   await clickWhenReady(b,'[data-request]');
   await click('allow','b');
   await check('나 학생','도전 중,✓ 해결,새 문제');
+  const appendLink = 'a[href="#course/1/33"]';
+  const appendTitle = '정수 목록 끝에 값 추가하기';
+  await b.evaluate(() => { location.hash = 'course/1'; });
+  for (const page of [t, b]) {
+    await page.waitForFunction(link => document.querySelector('.problem-list ' + link)?.closest('tr')
+      .querySelector('.number').textContent === '33', appendLink);
+    assert.ok(await page.evaluate(link => Boolean(document.querySelector('.problem-list ' + link).closest('tr')
+      .querySelector('.is-accepted')), appendLink));
+    await page.evaluate(() => { location.hash = 'course/1/33'; });
+    await page.waitForFunction(title => document.querySelector('.solve h1')?.textContent === title, appendTitle);
+    assert.deepEqual(await page.evaluate(() => ({
+      number: document.querySelector('.meta strong').textContent,
+      current: document.querySelector('.problem-menu [aria-current] .number').textContent,
+      closed: document.querySelector('.problem-menu .is-closed .number').textContent,
+      next: document.querySelector('[title="다음 문제"]').hash,
+      sample: [...[...document.querySelectorAll('.sample')].at(1).querySelectorAll('pre')].map(pre => pre.textContent)
+    })), { number: 'Python Basics · 33번', current: '33', closed: '32', next: '#course/1/34', sample: ['7\n0', '[7, 0]'] });
+  }
+  assert.deepEqual(await b.evaluate(() => {
+    const probe = document.createElement('div');
+    probe.innerHTML = '<pre>\n  값</pre>';
+    return [probe.firstChild.textContent, getComputedStyle(document.querySelector('.sample pre')).whiteSpace];
+  }), ['  값', 'pre-wrap']);
+  await b.fill('textarea', 'numbers = [int(value) for value in input().split()]\nprint(numbers + [int(input())])');
+  await b.click('[data-submit]');
+  await waitFor(() => submissions.at(-1).problem_key === '0:36');
+  assert.equal(submissions.at(-1).verdict, 'accepted');
+  assert.equal(await b.evaluate(() => document.querySelectorAll('.judge-dialog .case-detail > pre')[2].textContent), '\n0');
+  await b.evaluate(() => { location.hash = 'course/1/1'; });
+  await b.waitForFunction(() => document.querySelector('.meta strong')?.textContent === 'Python Basics · 1번');
+  await b.fill('textarea', 'print(input())');
+  await b.click('[data-submit]');
+  await waitFor(() => submissions.at(-1).problem_key === '0:1');
+  assert.equal(submissions.at(-1).verdict, 'accepted');
+  assert.equal(await b.evaluate(() => document.querySelectorAll('.judge-dialog .case-detail > pre')[3].textContent), '  앞 공백');
+  await go('teacher/compare');
+  await t.waitForFunction(title => [...document.querySelectorAll('[data-comparison] tr')].some(row =>
+    row.querySelector('.problem-title')?.textContent === title &&
+    row.querySelector('.number').textContent === '33' && row.textContent.includes('✓ 해결')), appendTitle);
   await go('teacher');
   await clickWhenReady(t,'[data-student="b"]');
   await waitFor(()=>live() === 0);

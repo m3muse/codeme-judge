@@ -7,7 +7,10 @@ import { normalize } from './judge.js';
 const catalog = JSON.parse(readFileSync('catalog.json', 'utf8'));
 assert.deepEqual(catalog.map(rows => rows.length), [126, 64]);
 for (const [index, rows] of catalog.entries()) {
-  for (const { source, title } of rows) {
+  assert.equal(new Set(rows.map(row => row.number)).size, rows.length, '과정 내 문제 번호 중복');
+  assert.equal(new Set(rows.map(row => row.source)).size, rows.length, '과정 내 원본 키 중복');
+  for (const { source, title, number } of rows) {
+    assert(Number.isSafeInteger(number) && number > 0, `잘못된 문제 번호 ${index}:${source}`);
     assert(samples[index][source], `문제 미구현 ${index}:${source} (${title})`);
   }
 }

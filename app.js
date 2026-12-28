@@ -192,12 +192,12 @@ function problemState(course, source) {
 
 // 문제 풀이 화면의 '문제 목록 ▾': 화면을 떠나지 않고 버튼 아래로 과정의 문제 목록을 펼친다.
 function problemMenu(course, number) {
-  const rows = catalog[course].map(({ source, title }, index) => {
+  const rows = catalog[course].map(({ source, title, number: itemNumber }) => {
     const label = '<span data-progress-key="' + course + ':' + source + '">' + problemState(course, source) + '</span>' +
-      '<span class="number">' + (index + 1) + '</span><span class="problem-menu-title">' +
+      '<span class="number">' + itemNumber + '</span><span class="problem-menu-title">' +
       escape(title) + '</span>';
-    return '<li' + (index + 1 === number ? ' aria-current="true"' : '') + '>' + (samples[course][source]
-      ? '<a href="' + path(course, index + 1) + '">' + label + '</a>' : '<span class="is-closed">' + label + '</span>') + '</li>';
+    return '<li' + (itemNumber === number ? ' aria-current="true"' : '') + '>' + (samples[course][source]
+      ? '<a href="' + path(course, itemNumber) + '">' + label + '</a>' : '<span class="is-closed">' + label + '</span>') + '</li>';
   }).join('');
   return '<details class="problem-menu"><summary class="pkey" title="문제 목록">Problems <span aria-hidden="true">▾</span></summary>' +
     '<div class="problem-menu-panel"><a class="problem-menu-all" href="' + path(course) + '">' + courses[course] +
@@ -226,11 +226,11 @@ function list(course) {
     display('<section class="paper"><h1>' + courses[course] + '</h1><p>준비 중이에요.</p></section>');
     return;
   }
-  const rows = catalog[course].map(({ source, title, level }, index) => {
+  const rows = catalog[course].map(({ source, title, level, number }) => {
     const open = samples[course][source];
     return '<tr><td class="problem-status" data-progress-key="' + course + ':' + source + '">' + problemState(course, source) + '</td>' +
-      '<td class="number">' + (index + 1) + '</td><td class="problem-title">' +
-      (open ? '<a href="' + path(course, index + 1) + '">' + escape(title) + '</a>' : escape(title)) +
+      '<td class="number">' + number + '</td><td class="problem-title">' +
+      (open ? '<a href="' + path(course, number) + '">' + escape(title) + '</a>' : escape(title)) +
       '</td><td class="difficulty">' + difficulty(level) + '</td></tr>';
   }).join('');
   display('<section class="paper"><h1>' + courses[course] + '</h1><div class="table-wrap"><table class="problem-list"><thead><tr>' +
@@ -239,11 +239,13 @@ function list(course) {
     '</tr></thead><tbody>' + rows + '</tbody></table></div></section>');
 }
 
-// 틀렸을 때만 보여 주는 힌트(문제 데이터의 hint: { text, code }). 지금은 기초 22번 '진짜 반올림'에만 있다
-const solutionHint = hint => '<div class="solution-hint"><p><strong>힌트</strong> ' + escape(hint.text) + '</p><pre>' + escape(hint.code) + '</pre></div>';
+// 틀렸을 때만 보여 주는 힌트
+const solutionHint = hint => '<div class="solution-hint"><p><strong>힌트</strong> ' + escape(hint) + '</p></div>';
 
-const compare = (left, right, first, second) => '<div class="compare"><div><strong>' + left + '</strong><pre>' +
-  escape(first) + '</pre></div><div><strong>' + right + '</strong><pre>' + escape(second) + '</pre></div></div>';
+// HTML 파서가 pre 바로 뒤의 첫 개행을 버리므로 표시할 내용 앞에 하나를 붙인다.
+const pre = value => '<pre>\n' + escape(value) + '</pre>';
+const compare = (left, right, first, second) => '<div class="compare"><div><strong>' + left + '</strong>' +
+  pre(first) + '</div><div><strong>' + right + '</strong>' + pre(second) + '</div></div>';
 
 const caseLabels = { pending: '대기', running: '… 채점 중', accepted: '✓ 통과', wrong: '✗ 틀림', error: '✗ 실행 에러',
   timeout: '⏱ 시간 초과', skipped: '– 건너뜀' };
@@ -279,7 +281,7 @@ function casePeek(problem, result, course) {
 function caseDetail(result, course) {
   if (result.status === 'skipped') return '<p class="hint">앞 케이스에서 시간 초과가 나서 채점하지 않았어요.</p>';
   const values = course ? coding(result.test.variables) : result.test.stdin;
-  return '<p><strong>' + (course ? '주어진 값' : '입력') + '</strong></p><pre>' + escape(values || '(입력 없음)') + '</pre>' +
+  return '<p><strong>' + (course ? '주어진 값' : '입력') + '</strong></p>' + pre(values ?? '(입력 없음)') +
     compare('정답', '나의 답', result.expected, result.output) +
     (result.status === 'timeout' ? '<p class="error">3초 안에 끝나지 않았어요. 끝나지 않는 반복이 없는지 확인해 보세요.</p>' : '') +
     (result.error ? '<p class="error">' + escape((result.line ? result.line + '번째 줄 · ' : '') + result.error) + '</p>' : '');
@@ -307,7 +309,7 @@ function caseList(problem, result, course) {
 }
 
 function solve(course, number) {
-  const item = catalog[course][number - 1];
+  const item = catalog[course].find(item => item.number === number);
   const problem = item && samples[course][item.source];
   if (!problem) return list(course);
   const key = course + ':' + item.source;
@@ -321,7 +323,7 @@ function solve(course, number) {
     '<section class="sample">' + (shown.length > 1 ? '<h3>예시 ' + (index + 1) + '</h3>' : '') +
     compare(course ? '주어진 값' : '입력 예시', '출력 예시', course ? coding({ ...problem.constants, ...example.variables }) : example.stdin,
       examples[key][index]) + '</section>').join('');
-  const open = catalog[course].map(({ source }, index) => samples[course][source] ? index + 1 : 0).filter(Boolean);
+  const open = catalog[course].filter(({ source }) => samples[course][source]).map(({ number }) => number);
   const current = open.indexOf(number);
   const next = open[current + 1] ? path(course, open[current + 1]) : '';
   const workspace = '<div class="workspace">' +
@@ -597,7 +599,7 @@ function solve(course, number) {
         detail.innerHTML = '<ol class="case-list" aria-label="케이스별 결과">' + caseList(problem, result, course) + '</ol>';
       } else if (result.test) {
         const values = course ? coding(result.test.variables) : result.test.stdin;
-        detail.innerHTML = '<p><strong>' + (course ? '주어진 값' : '입력') + '</strong></p><pre>' + escape(values) + '</pre>' +
+        detail.innerHTML = '<p><strong>' + (course ? '주어진 값' : '입력') + '</strong></p>' + pre(values) +
           compare('정답', '나의 답', result.expected, result.output);
       }
       if (result.error && !result.load && !(submit && result.cases)) detail.insertAdjacentHTML('beforeend', '<p class="error">' +
@@ -744,9 +746,9 @@ function compareStudents(section, students, progress) {
       '<th scope="col" class="number">번호</th><th scope="col">문제 제목</th>' +
       selected.map((student, slot) => '<th scope="col">' + who(student) + '<br><small>' +
         totals[slot] + ' / ' + problems.length + ' 정답</small></th>').join('') +
-      '</tr></thead><tbody>' + problems.map(({ source, title }, position) => {
+      '</tr></thead><tbody>' + problems.map(({ source, title, number }) => {
         const key = index + ':' + source;
-        return '<tr><td class="number">' + (position + 1) + '</td><td class="problem-title">' + escape(title) +
+        return '<tr><td class="number">' + number + '</td><td class="problem-title">' + escape(title) +
           '</td>' + selected.map(({ id }) => '<td>' + studentBadge(progress.solved.get(id)?.has(key),
             progress.attempted.get(id)?.has(key)) + '</td>').join('') + '</tr>';
       }).join('') + '</tbody></table></div>';
