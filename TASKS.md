@@ -118,3 +118,7 @@ ego-browser nodejs -e "const task=await useTaskSpace('CodeMe local lesson QA'); 
 ```
 
 - 운영 반영은 보류했다. 적용 전 실제 정책·함수·트리거 정의와 데이터 복구 지점을 확보하고 이미 반영된 변경은 건너뛴다. rollback/20261221_lesson_progress.sql은 변경 전 정의가 d5ed4f2와 동일할 때만 사용한다. 실데이터 복구용 백업은 별도로 필요하다.
+
+## 2026-12-29
+
+- 파이썬 기초에서 소수 자릿수를 맞춰 출력하는 문제의 출력 설명에 f-string 팁을 넣었다: 29번(source 32)·125번(source 127)은 둘째 자리 `f"{3.1:.2f}"`, 63번(source 132)은 첫째 자리 `f"{3:.1f}"`. 반올림 자체를 배우는 20~22번은 그대로 두었다. problems.js가 새로 받아지도록 app.js·index.html의 `?v=`도 바꿨다. 배포는 하지 않았다.

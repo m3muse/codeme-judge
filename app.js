@@ -1,7 +1,7 @@
 import { accessToken, connected, schools, schoolName, cleanName, cleanEmail, validEmail, passwordMin, signup, login, logout, currentUser, request } from './account.js';
 import { mascot, startMascots } from './mascot.js';
 import { supabaseUrl, supabasePublishableKey } from './config.js';
-import { samples } from './problems.js?v=python-26d27b5';
+import { samples } from './problems.js?v=python-decimal-tips';
 import { grade, preload } from './judge.js';
 import { watchClassroom, watchAccess } from './realtime.js';
 
@@ -28,7 +28,7 @@ let checkingAccess = false;
 const drafts = new Map();
 
 async function loadFile(name) {
-  const result = await fetch('./' + name + '?v=python-26d27b5');
+  const result = await fetch('./' + name + '?v=python-decimal-tips');
   if (!result.ok) throw new Error('문제 정보를 불러오지 못했어요.');
   return result.json();
 }
